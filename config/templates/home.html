@@ -1,0 +1,774 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SatyaChain | Trusted Digital Credentials</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f7f8ff;
+            color: #101b45;
+        }
+
+        /* NAVBAR */
+
+        header {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            padding: 18px 8%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(20, 30, 80, 0.07);
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+            color: #16204b;
+            letter-spacing: -1px;
+        }
+
+        .logo span {
+            color: #5145ff;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: #1c2548;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        nav a:hover {
+            color: #5145ff;
+        }
+
+        .login-btn {
+            background: linear-gradient(135deg, #3655ff, #5420b8);
+            color: white !important;
+            padding: 12px 24px;
+            border-radius: 12px;
+        }
+
+        /* HERO SECTION */
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            min-height: 510px;
+            padding: 80px 8%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 40px;
+            color: white;
+            background:
+                radial-gradient(circle at 85% 20%, #4b2db6 0%, transparent 35%),
+                radial-gradient(circle at 5% 10%, #064c9d 0%, transparent 30%),
+                linear-gradient(120deg, #07163d, #101c55, #10103f);
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border: 1px solid rgba(80, 180, 255, 0.2);
+            border-radius: 50%;
+            right: -150px;
+            top: -100px;
+        }
+
+        .hero-content {
+            max-width: 580px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 10px 18px;
+            background: rgba(60, 140, 255, 0.18);
+            border: 1px solid rgba(100, 190, 255, 0.3);
+            border-radius: 30px;
+            color: #8deaff;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 25px;
+        }
+
+        .hero h1 {
+            font-size: clamp(38px, 5vw, 62px);
+            line-height: 1.12;
+            font-weight: 800;
+            margin-bottom: 24px;
+            letter-spacing: -2px;
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, #20d8ff, #a58bff, #e77cff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            color: #dce5ff;
+            font-size: 17px;
+            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 15px 26px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 700;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-4px);
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #3b7bff, #8d36ff);
+            color: white;
+            border: 1px solid #8bbaff;
+            box-shadow: 0 8px 25px rgba(90, 70, 255, 0.35);
+        }
+
+        .secondary-btn {
+            color: white;
+            border: 1px solid #a8baff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* CERTIFICATE VISUAL */
+
+        .hero-art {
+            flex: 1;
+            min-width: 280px;
+            max-width: 440px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+        }
+
+        .certificate {
+            width: 100%;
+            max-width: 390px;
+            background: linear-gradient(145deg, #ffffff, #eaf0ff);
+            color: #172451;
+            padding: 35px 25px;
+            border-radius: 18px;
+            border: 3px solid #8bbaff;
+            box-shadow:
+                0 0 30px rgba(50, 150, 255, 0.4),
+                0 20px 50px rgba(0, 0, 0, 0.3);
+            transform: rotate(-5deg);
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .certificate-top {
+            text-align: center;
+            border-bottom: 2px solid #d7e3ff;
+            padding-bottom: 18px;
+        }
+
+        .certificate-top .seal {
+            font-size: 35px;
+        }
+
+        .certificate-top h2 {
+            color: #273c95;
+            font-size: 23px;
+            margin-top: 8px;
+        }
+
+        .certificate-top p {
+            color: #6575a7;
+            font-size: 11px;
+            margin-top: 6px;
+        }
+
+        .certificate-body {
+            text-align: center;
+            padding: 22px 0;
+        }
+
+        .certificate-body .name {
+            font-size: 24px;
+            font-weight: 800;
+            color: #263b91;
+            margin: 12px 0;
+        }
+
+        .certificate-body p {
+            color: #64729c;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .certificate-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 2px solid #d7e3ff;
+            padding-top: 18px;
+        }
+
+        .signature {
+            font-size: 12px;
+            color: #344a91;
+        }
+
+        .qr-box {
+            width: 65px;
+            height: 65px;
+            background: white;
+            border: 5px solid #273c95;
+            border-radius: 6px;
+            display: grid;
+            place-items: center;
+            font-size: 36px;
+            color: #273c95;
+        }
+
+        .verified-badge {
+            position: absolute;
+            top: 5px;
+            right: 0;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #19d7ff, #4e60ff);
+            border: 4px solid #a8efff;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 38px;
+            box-shadow: 0 0 30px rgba(40, 200, 255, 0.5);
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0) rotate(-5deg);
+            }
+
+            50% {
+                transform: translateY(-15px) rotate(-3deg);
+            }
+        }
+
+        /* FEATURES */
+
+        .features {
+            padding: 75px 8%;
+            text-align: center;
+        }
+
+        .section-label {
+            color: #5945ff;
+            font-weight: 800;
+            text-transform: uppercase;
+            font-size: 13px;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        .features h2 {
+            font-size: 38px;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .features h2 span {
+            color: #5145ff;
+        }
+
+        .section-description {
+            color: #66718f;
+            font-size: 16px;
+            margin-bottom: 45px;
+        }
+
+        .feature-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 22px;
+        }
+
+        .feature-card {
+            padding: 30px 24px;
+            border-radius: 20px;
+            text-align: left;
+            transition: 0.3s;
+            border: 1px solid transparent;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(30, 50, 120, 0.1);
+        }
+
+        .blue-card {
+            background: linear-gradient(145deg, #e3efff, #f2f6ff);
+            border-color: #d8e7ff;
+        }
+
+        .purple-card {
+            background: linear-gradient(145deg, #f0e7ff, #faf6ff);
+            border-color: #eadfff;
+        }
+
+        .green-card {
+            background: linear-gradient(145deg, #e1fff1, #f2fff8);
+            border-color: #d2f8e7;
+        }
+
+        .orange-card {
+            background: linear-gradient(145deg, #fff0e9, #fff8f4);
+            border-color: #ffe1d4;
+        }
+
+        .feature-icon {
+            font-size: 35px;
+            margin-bottom: 18px;
+        }
+
+        .feature-card h3 {
+            font-size: 19px;
+            margin-bottom: 12px;
+            color: #152047;
+        }
+
+        .feature-card p {
+            color: #596582;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        /* HOW IT WORKS */
+
+        .how-it-works {
+            margin: 0 8% 70px;
+            padding: 35px;
+            border-radius: 22px;
+            background: linear-gradient(120deg, #121d54, #272078, #4b20a0);
+            color: white;
+        }
+
+        .how-it-works h2 {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 30px;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .step-number {
+            min-width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, #b9d0ff, #e8caff);
+            color: #172052;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .step h3 {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .step p {
+            color: #d6dcff;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* FOOTER */
+
+        footer {
+            background: #081333;
+            color: #d3dcf8;
+            padding: 35px 8%;
+            text-align: center;
+        }
+
+        footer .footer-logo {
+            color: white;
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        footer .footer-logo span {
+            color: #7f8cff;
+        }
+
+        footer p {
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .copyright {
+            margin-top: 18px;
+            color: #8895bd;
+            font-size: 12px;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 1000px) {
+            .hero {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .hero-content {
+                max-width: 700px;
+            }
+
+            .hero-buttons {
+                justify-content: center;
+            }
+
+            .hero-art {
+                margin-top: 30px;
+            }
+
+            .feature-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .steps {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 16px 5%;
+                flex-direction: column;
+                gap: 18px;
+            }
+
+            nav {
+                gap: 14px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            nav a {
+                font-size: 13px;
+            }
+
+            .hero {
+                padding: 60px 5%;
+            }
+
+            .hero h1 {
+                letter-spacing: -1px;
+            }
+
+            .hero p {
+                font-size: 15px;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .features {
+                padding: 55px 5%;
+            }
+
+            .features h2 {
+                font-size: 30px;
+            }
+
+            .feature-container {
+                grid-template-columns: 1fr;
+            }
+
+            .how-it-works {
+                margin: 0 5% 50px;
+                padding: 25px;
+            }
+
+            .certificate {
+                padding: 25px 18px;
+            }
+        }
+
+        /* ACCESSIBILITY */
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            .certificate {
+                animation: none;
+            }
+
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+
+    <header>
+        <div class="logo">🔗 Satya<span>Chain</span></div>
+
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#about">About</a>
+            <a href="#" class="login-btn">Login</a>
+        </nav>
+    </header>
+
+    <!-- HERO -->
+
+    <section class="hero" id="home">
+
+        <div class="hero-content">
+
+            <div class="hero-badge">
+                🛡 Tamper-Proof · Verifiable · Trusted
+            </div>
+
+            <h1>
+                Trusted Digital<br>
+                <span class="gradient-text">Certificates</span>
+            </h1>
+
+            <p>
+                SatyaChain is a digital credential generation and
+                verification platform that automates certificate
+                issuance and ensures authenticity with instant
+                QR verification.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="#" class="btn primary-btn">
+                    ＋ Generate Certificate →
+                </a>
+
+                <a href="#" class="btn secondary-btn">
+                    ▦ Verify Certificate
+                </a>
+            </div>
+
+        </div>
+
+        <!-- CERTIFICATE PREVIEW -->
+
+        <div class="hero-art">
+
+            <div class="certificate">
+
+                <div class="certificate-top">
+                    <div class="seal">🏆</div>
+                    <h2>Certificate of Achievement</h2>
+                    <p>DIGITAL CREDENTIAL · SATYACHAIN</p>
+                </div>
+
+                <div class="certificate-body">
+                    <p>This certificate is proudly presented to</p>
+
+                    <div class="name">Alex Johnson</div>
+
+                    <p>
+                        For successfully completing the program
+                        and demonstrating outstanding achievement.
+                    </p>
+                </div>
+
+                <div class="certificate-bottom">
+                    <div class="signature">
+                        <strong>Authorized Signature</strong>
+                        <br>
+                        SatyaChain
+                    </div>
+
+                    <div class="qr-box">▦</div>
+                </div>
+
+            </div>
+
+            <div class="verified-badge">✓</div>
+
+        </div>
+
+    </section>
+
+    <!-- FEATURES -->
+
+    <section class="features" id="features">
+
+        <div class="section-label">Our Advantages</div>
+
+        <h2>Why <span>SatyaChain?</span></h2>
+
+        <p class="section-description">
+            A secure, simple, and efficient platform for digital certificate management.
+        </p>
+
+        <div class="feature-container">
+
+            <div class="feature-card blue-card">
+                <div class="feature-icon">🛡️</div>
+                <h3>Tamper-Proof</h3>
+                <p>
+                    Certificates are digitally secured and designed
+                    to protect against unauthorized modifications.
+                </p>
+            </div>
+
+            <div class="feature-card purple-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Instant Verification</h3>
+                <p>
+                    Verify certificate authenticity quickly
+                    using a unique QR code.
+                </p>
+            </div>
+
+            <div class="feature-card green-card">
+                <div class="feature-icon">⚙️</div>
+                <h3>Automated Generation</h3>
+                <p>
+                    Create and distribute digital certificates
+                    efficiently with automated generation.
+                </p>
+            </div>
+
+            <div class="feature-card orange-card">
+                <div class="feature-icon">👥</div>
+                <h3>Structured Governance</h3>
+                <p>
+                    Role-based access for Super Admin,
+                    Event Organizers, and Public Verifiers.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- HOW IT WORKS -->
+
+    <section class="how-it-works" id="how-it-works">
+
+        <h2>⚙️ How It Works</h2>
+
+        <div class="steps">
+
+            <div class="step">
+                <div class="step-number">1</div>
+                <div>
+                    <h3>Add Details</h3>
+                    <p>Enter certificate and recipient information.</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-number">2</div>
+                <div>
+                    <h3>Generate</h3>
+                    <p>Create a digital certificate.</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-number">3</div>
+                <div>
+                    <h3>Verify</h3>
+                    <p>Scan the QR code and confirm authenticity.</p>
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- ABOUT / FOOTER -->
+
+    <footer id="about">
+
+        <div class="footer-logo">Satya<span>Chain</span></div>
+
+        <p>
+            Digital Credentials. Trusted Verification.
+        </p>
+
+        <p>
+            A digital certificate generation and verification platform.
+        </p>
+
+        <div class="copyright">
+            © 2026 SatyaChain. All rights reserved.
+        </div>
+
+    </footer>
+
+</body>
+</html>
