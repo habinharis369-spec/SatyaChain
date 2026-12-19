@@ -1,0 +1,473 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SatyaChain | Participant Preview</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            background: #0f172a;
+            color: white;
+            padding: 20px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .brand span {
+            color: #38bdf8;
+        }
+
+        .back-link {
+            color: white;
+            text-decoration: none;
+            background: #2563eb;
+            padding: 10px 18px;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        .main {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .heading {
+            margin-bottom: 25px;
+        }
+
+        .heading h1 {
+            color: #0f172a;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .heading p {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .event-box {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .event-box h2 {
+            color: #0f172a;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .event-box p {
+            color: #475569;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .summary-card h3 {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .summary-card .number {
+            font-size: 30px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .valid-number {
+            color: #15803d !important;
+        }
+
+        .invalid-number {
+            color: #dc2626 !important;
+        }
+
+        .table-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        .table-heading {
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .table-heading h2 {
+            font-size: 19px;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+
+        .table-heading p {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th {
+            background: #f1f5f9;
+            color: #334155;
+            font-size: 13px;
+            text-align: left;
+            padding: 15px;
+        }
+
+        td {
+            padding: 15px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 14px;
+            vertical-align: top;
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-valid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-invalid {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .error-text {
+            color: #b91c1c;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .empty-errors {
+            color: #15803d;
+        }
+
+        .action-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .back-button {
+            display: inline-block;
+            background: #64748b;
+            color: white;
+            text-decoration: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .generate-button {
+            display: inline-block;
+            background: #15803d;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .generate-button:hover {
+            background: #166534;
+        }
+
+        .generate-button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .note {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 22px;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .warning-note {
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            color: #9a3412;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 22px;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        @media (max-width: 650px) {
+            .main {
+                padding: 12px;
+                margin: 20px auto;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .heading h1 {
+                font-size: 23px;
+            }
+
+            .topbar {
+                padding: 18px;
+            }
+
+            .action-area {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .back-button,
+            .generate-button {
+                text-align: center;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            Satya<span>Chain</span>
+        </div>
+
+        <a href="{% url 'event_organizer_dashboard' %}"
+           class="back-link">
+            ← Dashboard
+        </a>
+    </header>
+
+    <main class="main">
+
+        <section class="heading">
+            <h1>Participant Validation Preview</h1>
+
+            <p>
+                Review the participant information extracted from
+                your Excel file before proceeding.
+            </p>
+        </section>
+
+        <section class="event-box">
+            <h2>Selected Event</h2>
+            <p>{{ event.event_name }}</p>
+        </section>
+
+        <section class="summary-grid">
+
+            <div class="summary-card">
+                <h3>Total Participants</h3>
+                <div class="number">{{ preview_rows|length }}</div>
+            </div>
+
+            <div class="summary-card">
+                <h3>Valid Participants</h3>
+                <div class="number valid-number">{{ valid_count }}</div>
+            </div>
+
+            <div class="summary-card">
+                <h3>Invalid Participants</h3>
+                <div class="number invalid-number">{{ invalid_count }}</div>
+            </div>
+
+        </section>
+
+        <div class="note">
+            <strong>Important:</strong>
+            This is only the validation preview.
+            No certificates have been generated or issued yet.
+            Review the records before continuing.
+        </div>
+
+        <section class="table-card">
+
+            <div class="table-heading">
+                <h2>Participant Records</h2>
+
+                <p>
+                    Check each participant's name, email and validation status.
+                </p>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Excel Row</th>
+                            <th>Participant Name</th>
+                            <th>Participant Email</th>
+                            <th>Status</th>
+                            <th>Validation Details</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in preview_rows %}
+                            <tr>
+                                <td>{{ row.row_number }}</td>
+
+                                <td>{{ row.participant_name }}</td>
+
+                                <td>{{ row.participant_email }}</td>
+
+                                <td>
+                                    {% if row.valid %}
+                                        <span class="status status-valid">
+                                            Valid
+                                        </span>
+                                    {% else %}
+                                        <span class="status status-invalid">
+                                            Invalid
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if row.errors %}
+                                        {% for error in row.errors %}
+                                            <div class="error-text">
+                                                {{ error }}
+                                            </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="empty-errors">
+                                            No errors found
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">
+                                    No participant records were found.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        </section>
+
+        <div class="action-area">
+
+            <a href="{% url 'bulk_certificate_upload' %}"
+               class="back-button">
+                ← Upload Another File
+            </a>
+
+            {% if valid_count > 0 %}
+
+                <form method="post"
+                      action="{% url 'bulk_certificate_generate' %}"
+                      onsubmit="return confirm('Are you sure you want to generate certificates for {{ valid_count }} valid participants?');">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="generate-button">
+                        Generate {{ valid_count }} Certificates
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <button type="button"
+                        class="generate-button"
+                        disabled>
+                    No Valid Participants to Generate
+                </button>
+
+            {% endif %}
+
+        </div>
+
+        {% if invalid_count > 0 %}
+            <div class="warning-note" style="margin-top: 22px;">
+                <strong>Attention:</strong>
+                {{ invalid_count }} participant record(s) contain validation
+                errors. These records will not receive certificates.
+                Correct the Excel file and upload it again if necessary.
+            </div>
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

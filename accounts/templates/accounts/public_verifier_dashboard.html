@@ -1,0 +1,601 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SatyaChain | Public Verifier Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+
+        .sidebar {
+            width: 250px;
+            background: #0f172a;
+            color: white;
+            padding: 25px 18px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 27px;
+            font-weight: bold;
+            margin: 5px 10px;
+        }
+
+        .brand span {
+            color: #3b82f6;
+        }
+
+        .portal {
+            color: #94a3b8;
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            margin: 8px 10px 35px;
+        }
+
+        .nav-title {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin: 15px 10px;
+        }
+
+        .nav-link {
+            display: block;
+            text-decoration: none;
+            color: #cbd5e1;
+            padding: 14px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .logout-form {
+            margin-top: auto;
+            padding-top: 35px;
+        }
+
+        .logout-button {
+            width: 100%;
+            padding: 13px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .logout-button:hover {
+            background: #b91c1c;
+        }
+
+        /* Main content */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 35px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .topbar h1 {
+            font-size: 28px;
+            color: #0f172a;
+        }
+
+        .topbar p {
+            color: #64748b;
+            margin-top: 8px;
+        }
+
+        .profile {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            font-weight: 600;
+        }
+
+        /* Welcome section */
+
+        .welcome-card {
+            background: linear-gradient(135deg, #2563eb, #0f172a);
+            color: white;
+            padding: 30px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+        }
+
+        .welcome-card h2 {
+            font-size: 25px;
+            margin-bottom: 12px;
+        }
+
+        .welcome-card p {
+            color: #dbeafe;
+            line-height: 1.7;
+        }
+
+        /* Statistics */
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 23px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .stat-card h3 {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card .number {
+            color: #2563eb;
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        .stat-card p {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        /* Verification section */
+
+        .content-card {
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.04);
+            margin-bottom: 25px;
+        }
+
+        .content-card h2 {
+            font-size: 21px;
+            margin-bottom: 10px;
+            color: #0f172a;
+        }
+
+        .content-card .description {
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 22px;
+        }
+
+        .verification-form {
+            display: flex;
+            gap: 12px;
+        }
+
+        .verification-input {
+            flex: 1;
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .verification-input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px #dbeafe;
+        }
+
+        .verify-button {
+            padding: 14px 22px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .verify-button:hover {
+            background: #1d4ed8;
+        }
+
+        /* QR section */
+
+        .qr-box {
+            background: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .qr-symbol {
+            font-size: 45px;
+            margin-bottom: 12px;
+        }
+
+        .qr-box h3 {
+            margin-bottom: 8px;
+            color: #0f172a;
+        }
+
+        .qr-box p {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .qr-button {
+            margin-top: 18px;
+            padding: 12px 20px;
+            background: #e2e8f0;
+            color: #475569;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: not-allowed;
+        }
+
+        /* History table */
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 500px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 13px;
+            text-align: left;
+            padding: 15px;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .empty-row {
+            text-align: center;
+            padding: 25px;
+            color: #94a3b8;
+        }
+
+        .note {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            padding: 18px;
+            border-radius: 10px;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            padding: 20px 0;
+        }
+
+        /* Responsive design */
+
+        @media (max-width: 1000px) {
+            .sidebar {
+                width: 210px;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 700px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .logout-form {
+                margin-top: 15px;
+                padding-top: 0;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .verification-form {
+                flex-direction: column;
+            }
+
+            .topbar h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- Sidebar -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            Satya<span>Chain</span>
+        </div>
+
+        <div class="portal">
+            PUBLIC VERIFIER PORTAL
+        </div>
+
+        <div class="nav-title">
+            VERIFICATION
+        </div>
+
+        <a href="#" class="nav-link active">
+            ▦ &nbsp; Dashboard
+        </a>
+
+        <a href="#verify" class="nav-link">
+            ⌕ &nbsp; Verify Certificate
+        </a>
+
+        <a href="#history" class="nav-link">
+            ▣ &nbsp; Verification History
+        </a>
+
+        <form method="POST" action="{% url 'logout' %}" class="logout-form">
+            {% csrf_token %}
+
+            <button type="submit" class="logout-button">
+                Logout
+            </button>
+        </form>
+
+    </aside>
+
+    <!-- Main Dashboard -->
+
+    <main class="main-content">
+
+        <div class="topbar">
+
+            <div>
+                <h1>Public Verifier Dashboard</h1>
+
+                <p>
+                    Verify the authenticity of digital credentials issued on SatyaChain.
+                </p>
+            </div>
+
+            <div class="profile">
+                👤 {{ request.user.username }}
+            </div>
+
+        </div>
+
+        <!-- Welcome -->
+
+        <section class="welcome-card">
+
+            <h2>Welcome, Public Verifier!</h2>
+
+            <p>
+                Use this portal to verify digital certificates by entering
+                a certificate ID. Confirm whether a credential was issued
+                through the SatyaChain platform.
+            </p>
+
+        </section>
+
+        <!-- Statistics -->
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <h3>TOTAL VERIFICATIONS</h3>
+                <div class="number">0</div>
+                <p>Certificate checks performed</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>VERIFIED CERTIFICATES</h3>
+                <div class="number">0</div>
+                <p>Authentic and valid credentials</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>INVALID / NOT FOUND</h3>
+                <div class="number">0</div>
+                <p>Credentials not found or invalid</p>
+            </div>
+
+        </section>
+
+        <!-- Certificate Verification -->
+
+        <section class="content-card" id="verify">
+
+            <h2>Certificate Verification</h2>
+
+            <p class="description">
+                Enter the certificate verification ID below to check
+                the authenticity of a digital certificate.
+            </p>
+
+            <form class="verification-form">
+
+                <input
+                    type="text"
+                    class="verification-input"
+                    placeholder="Enter Certificate ID"
+                    required
+                >
+
+                <button type="button" class="verify-button">
+                    Verify Certificate
+                </button>
+
+            </form>
+
+        </section>
+
+        <!-- QR Verification -->
+
+        <section class="content-card">
+
+            <h2>QR Code Verification</h2>
+
+            <p class="description">
+                Certificates issued through SatyaChain will contain
+                a QR code for quick verification.
+            </p>
+
+            <div class="qr-box">
+
+                <div class="qr-symbol">▦</div>
+
+                <h3>Scan Certificate QR Code</h3>
+
+                <p>
+                    QR code scanning will be available after
+                    the verification backend is connected.
+                </p>
+
+                <button type="button" class="qr-button" disabled>
+                    QR Scanner Coming Soon
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- Verification History -->
+
+        <section class="content-card" id="history">
+
+            <h2>Recent Verification History</h2>
+
+            <p class="description">
+                View the recent certificate verification activities.
+            </p>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>DATE & TIME</th>
+                            <th>CERTIFICATE ID</th>
+                            <th>STATUS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td colspan="3" class="empty-row">
+                                No verification records available yet.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- Note -->
+
+        <div class="note">
+
+            <strong>Important:</strong>
+
+            Certificate verification, QR scanning, and verification
+            history are currently design placeholders. We will connect
+            these features to Django and MySQL in the upcoming steps.
+
+        </div>
+
+        <footer class="footer">
+            © 2026 SatyaChain | Tamper-Proof Digital Credential Platform
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

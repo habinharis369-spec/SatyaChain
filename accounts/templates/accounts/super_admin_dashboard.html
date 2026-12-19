@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SatyaChain | Super Admin Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #0f172a;
+            color: white;
+            padding: 28px 18px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            padding: 0 12px;
+        }
+
+        .brand span {
+            color: #38bdf8;
+        }
+
+        .role-label {
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 0 12px;
+            margin-bottom: 35px;
+        }
+
+        .nav-title {
+            color: #64748b;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .nav-link {
+            display: block;
+            text-decoration: none;
+            color: #cbd5e1;
+            padding: 13px 14px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .nav-link.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .nav-link:hover {
+            background: #1e293b;
+            color: white;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 30px;
+        }
+
+        .logout-form {
+            margin: 0;
+        }
+
+        .logout-button {
+            width: 100%;
+            padding: 13px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .logout-button:hover {
+            background: #b91c1c;
+        }
+
+        .main {
+            flex: 1;
+            padding: 30px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+            gap: 20px;
+        }
+
+        .topbar h1 {
+            font-size: 27px;
+            color: #0f172a;
+        }
+
+        .topbar p {
+            color: #64748b;
+            margin-top: 7px;
+            font-size: 14px;
+        }
+
+        .profile {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .welcome {
+            background: linear-gradient(135deg, #1d4ed8, #0f172a);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+        }
+
+        .welcome h2 {
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+
+        .welcome p {
+            color: #dbeafe;
+            line-height: 1.7;
+            max-width: 750px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 24px;
+            border-radius: 13px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+            border: 1px solid #e2e8f0;
+        }
+
+        .stat-card h3 {
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .stat-card .number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1d4ed8;
+        }
+
+        .stat-card small {
+            display: block;
+            color: #94a3b8;
+            margin-top: 8px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            gap: 15px;
+        }
+
+        .section-heading h2 {
+            font-size: 20px;
+            color: #0f172a;
+        }
+
+        .section-heading p {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .management-card {
+            background: white;
+            padding: 25px;
+            border-radius: 13px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+        }
+
+        .management-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: #eff6ff;
+            font-size: 23px;
+            margin-bottom: 18px;
+        }
+
+        .management-card h3 {
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        .management-card p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .management-button {
+            display: inline-block;
+            margin-top: 18px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            padding: 10px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .management-button:hover {
+            background: #1d4ed8;
+        }
+
+        .activity-section {
+            background: white;
+            padding: 25px;
+            border-radius: 13px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+            margin-bottom: 30px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            min-width: 550px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+
+        th {
+            color: #64748b;
+            background: #f8fafc;
+            font-weight: 600;
+        }
+
+        td {
+            color: #334155;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .action-form {
+            display: inline-block;
+            margin: 0 6px 4px 0;
+        }
+
+        .action-button {
+            border: none;
+            border-radius: 7px;
+            padding: 9px 13px;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .approve-button {
+            background: #16a34a;
+        }
+
+        .approve-button:hover {
+            background: #15803d;
+        }
+
+        .reject-button {
+            background: #dc2626;
+        }
+
+        .reject-button:hover {
+            background: #b91c1c;
+        }
+
+        .pending-status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .dashboard-message {
+            padding: 13px 16px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            background: #dcfce7;
+            color: #166534;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #94a3b8;
+            padding: 24px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 15px;
+        }
+
+        @media (max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 800px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .sidebar-bottom {
+                margin-top: 20px;
+            }
+
+            .main {
+                padding: 20px;
+            }
+
+            .management-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome {
+                padding: 22px;
+            }
+
+            .topbar h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="brand">Satya<span>Chain</span></div>
+        <div class="role-label">SUPER ADMIN PORTAL</div>
+
+        <div class="nav-title">Administration</div>
+
+        <a href="#dashboard" class="nav-link active">▦ Dashboard</a>
+        <a href="#organizer-approval" class="nav-link">♙ Event Organizers</a>
+        <a href="#users" class="nav-link">♧ User Management</a>
+        <a href="#credentials" class="nav-link">▤ Credential Oversight</a>
+        <a href="#verification" class="nav-link">▧ Verification Monitoring</a>
+
+        <div class="sidebar-bottom">
+            <form method="POST" action="{% url 'logout' %}" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="logout-button">Logout</button>
+            </form>
+        </div>
+
+    </aside>
+
+    <!-- Main content -->
+    <main class="main" id="dashboard">
+
+        <div class="topbar">
+            <div>
+                <h1>Super Admin Dashboard</h1>
+                <p>Platform administration, governance and monitoring.</p>
+            </div>
+
+            <div class="profile">
+                👤 {{ request.user.username }}
+            </div>
+        </div>
+
+        <section class="welcome">
+            <h2>Welcome, Super Admin! 👋</h2>
+            <p>
+                Manage the SatyaChain digital credential platform.
+                Review event organizers, oversee credential generation,
+                monitor verification activity, and maintain platform governance.
+            </p>
+        </section>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="dashboard-message">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Statistics -->
+        <section class="stats">
+
+            <div class="stat-card">
+                <h3>EVENT ORGANIZERS</h3>
+                <div class="number">{{ total_organizers }}</div>
+                <small>Registered organizers</small>
+            </div>
+
+            <div class="stat-card">
+                <h3>PLATFORM USERS</h3>
+                <div class="number">{{ total_users }}</div>
+                <small>Registered accounts</small>
+            </div>
+
+            <div class="stat-card">
+                <h3>PENDING APPROVALS</h3>
+                <div class="number">{{ pending_count }}</div>
+                <small>Organizer requests to review</small>
+            </div>
+
+            <div class="stat-card">
+                <h3>VERIFICATIONS</h3>
+                <div class="number">0</div>
+                <small>Verification records</small>
+            </div>
+
+        </section>
+
+        <!-- Platform Management -->
+        <section>
+
+            <div class="section-heading">
+                <div>
+                    <h2>Platform Management</h2>
+                    <p>Access the main governance and administration functions.</p>
+                </div>
+            </div>
+
+            <div class="management-grid">
+
+                <div class="management-card" id="organizers">
+                    <div class="management-icon">🏢</div>
+                    <h3>Event Organizer Management</h3>
+                    <p>
+                        Review organizer accounts, manage authorized entities,
+                        and oversee event organizer access to SatyaChain.
+                    </p>
+                    <a href="#organizer-approval" class="management-button">Review Requests</a>
+                </div>
+
+                <div class="management-card" id="users">
+                    <div class="management-icon">👥</div>
+                    <h3>User and Role Management</h3>
+                    <p>
+                        Maintain platform accounts and ensure users have
+                        the appropriate Super Admin, Event Organizer,
+                        or Public Verifier role.
+                    </p>
+                    <a href="#users" class="management-button">Manage Users</a>
+                </div>
+
+                <div class="management-card" id="credentials">
+                    <div class="management-icon">🏆</div>
+                    <h3>Credential Oversight</h3>
+                    <p>
+                        Monitor digital credential issuance and oversee
+                        certificate generation across authorized events.
+                    </p>
+                    <a href="#credentials" class="management-button">Monitor Credentials</a>
+                </div>
+
+                <div class="management-card" id="verification">
+                    <div class="management-icon">🔐</div>
+                    <h3>Verification Monitoring</h3>
+                    <p>
+                        Monitor the QR-based credential verification system
+                        and support the integrity of issued certificates.
+                    </p>
+                    <a href="#verification" class="management-button">View Verification</a>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Event Organizer Approval -->
+        <section class="activity-section" id="organizer-approval">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Pending Event Organizer Requests</h2>
+                    <p>Review registration requests and approve or reject organizer access.</p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Registered On</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for organizer in pending_organizers %}
+                            <tr>
+                                <td>{{ organizer.user.username }}</td>
+                                <td>{{ organizer.user.email|default:"Not provided" }}</td>
+                                <td>{{ organizer.created_at|date:"d M Y, h:i A" }}</td>
+                                <td>
+                                    <span class="pending-status">Pending Approval</span>
+                                </td>
+                                <td>
+
+                                    <form method="POST"
+                                          action="{% url 'approve_organizer' organizer.id %}"
+                                          class="action-form">
+                                        {% csrf_token %}
+
+                                        <button type="submit"
+                                                class="action-button approve-button">
+                                            Approve
+                                        </button>
+                                    </form>
+
+                                    <form method="POST"
+                                          action="{% url 'reject_organizer' organizer.id %}"
+                                          class="action-form">
+                                        {% csrf_token %}
+
+                                        <button type="submit"
+                                                class="action-button reject-button">
+                                            Reject
+                                        </button>
+                                    </form>
+
+                                </td>
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+                                <td colspan="5" class="empty-state">
+                                    There are no pending Event Organizer requests.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="activity-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Recent Platform Activity</h2>
+                    <p>Recent administrative and credential activities.</p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Activity</th>
+                            <th>Module</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td colspan="3" style="text-align:center; color:#94a3b8;">
+                                No platform activity records are available yet.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            © 2026 SatyaChain | Tamper-Proof Digital Credential Platform
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

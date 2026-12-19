@@ -6,13 +6,24 @@ Django settings for SatyaChain config project.
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
 
-# Base directory of the project
+
+# =========================================================
+# Base directory and environment configuration
+# =========================================================
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load environment variables from config/.env
+load_dotenv(BASE_DIR / "config" / ".env")
 
+
+# =========================================================
 # Security settings
+# =========================================================
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 
 if not SECRET_KEY:
@@ -20,15 +31,31 @@ if not SECRET_KEY:
         "DJANGO_SECRET_KEY environment variable is not set."
     )
 
+# Development mode only.
+# Set DEBUG=False before deploying publicly.
 DEBUG = True
 
+# Read allowed hosts from environment variables
 ALLOWED_HOSTS = [
-    "localhost",
-    "127.0.0.1",
+    host.strip()
+    for host in os.environ.get(
+        "SATYACHAIN_ALLOWED_HOSTS",
+        "localhost,127.0.0.1"
+    ).split(",")
+    if host.strip()
 ]
 
+# Base URL used when generating certificate QR codes
+SATYACHAIN_BASE_URL = os.environ.get(
+    "SATYACHAIN_BASE_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/")
 
+
+# =========================================================
 # Application definition
+# =========================================================
+
 INSTALLED_APPS = [
     # Django built-in applications
     "django.contrib.admin",
@@ -46,7 +73,10 @@ INSTALLED_APPS = [
 ]
 
 
+# =========================================================
 # Middleware
+# =========================================================
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -58,17 +88,24 @@ MIDDLEWARE = [
 ]
 
 
+# =========================================================
 # URL configuration
+# =========================================================
+
 ROOT_URLCONF = "config.urls"
 
 
+# =========================================================
 # Template configuration
+# =========================================================
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
 
-        # Location of SatyaChain homepage template
-        "DIRS": [BASE_DIR / "config" / "templates"],
+        "DIRS": [
+            BASE_DIR / "config" / "templates"
+        ],
 
         "APP_DIRS": True,
 
@@ -83,27 +120,46 @@ TEMPLATES = [
 ]
 
 
+# =========================================================
 # WSGI application
+# =========================================================
+
 WSGI_APPLICATION = "config.wsgi.application"
 
 
+# =========================================================
 # Database configuration - MySQL
+# =========================================================
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql",
         "NAME": "satyachain_db",
         "USER": "satya_app",
-        "PASSWORD": os.environ.get("SATYACHAIN_DB_PASSWORD", ""),
+
+        # Read database password from environment variable
+        "PASSWORD": os.environ.get("SATYACHAIN_DB_PASSWORD"),
+
         "HOST": "localhost",
         "PORT": "3306",
+
         "OPTIONS": {
             "charset": "utf8mb4",
         },
     }
 }
 
+# Check whether database password is configured
+if not DATABASES["default"]["PASSWORD"]:
+    raise ImproperlyConfigured(
+        "SATYACHAIN_DB_PASSWORD environment variable is not set."
+    )
 
+
+# =========================================================
 # Password validation
+# =========================================================
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
@@ -120,7 +176,10 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+# =========================================================
 # Internationalization
+# =========================================================
+
 LANGUAGE_CODE = "en-us"
 
 TIME_ZONE = "Asia/Kolkata"
@@ -130,19 +189,41 @@ USE_I18N = True
 USE_TZ = True
 
 
+# =========================================================
 # Static files
+# =========================================================
+
 STATIC_URL = "static/"
 
 
+# =========================================================
+# Media files
+# Uploaded Certificate Images and Logos
+# =========================================================
+
+MEDIA_URL = "/media/"
+
+MEDIA_ROOT = BASE_DIR / "media"
+
+
+# =========================================================
 # Email configuration
+# =========================================================
+
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 
+# =========================================================
 # Default primary key field type
+# =========================================================
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
+# =========================================================
 # Django REST Framework configuration
+# =========================================================
+
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.AllowAny",

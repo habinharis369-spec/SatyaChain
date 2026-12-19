@@ -1,15 +1,41 @@
+
+# Python cache files
 __pycache__/
 *.py[cod]
+
+# Python virtual environments
 venv/
 .venv/
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+config/.env
+
+# Database files
 db.sqlite3
 db.sqlite3-journal
+
+# Django generated files
 staticfiles/
 media/
+
+# Logs
 *.log
+
+# VS Code and IDE files
 .vscode/
+.idea/
+
+# Operating system files
 .DS_Store
 Thumbs.db
+
+# Node.js dependencies and build files
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Older nested duplicate project copy
+/satyachain/

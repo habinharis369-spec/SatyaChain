@@ -72,6 +72,30 @@
             color: white !important;
             padding: 12px 24px;
             border-radius: 12px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .logout-form {
+            display: inline;
+            margin: 0;
+        }
+
+        .logout-btn {
+            background: linear-gradient(135deg, #3655ff, #5420b8);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .welcome-user {
+            font-weight: 600;
+            color: #1c2548;
         }
 
         /* HERO SECTION */
@@ -581,7 +605,31 @@
             <a href="#features">Features</a>
             <a href="#how-it-works">How It Works</a>
             <a href="#about">About</a>
-            <a href="#" class="login-btn">Login</a>
+
+            <!-- SHOW LOGIN OR LOGOUT BASED ON AUTHENTICATION -->
+
+            {% if user.is_authenticated %}
+
+                <span class="welcome-user">
+                    Welcome, {{ user.username }}!
+                </span>
+
+                <form method="post" action="{% url 'logout' %}" class="logout-form">
+                    {% csrf_token %}
+
+                    <button type="submit" class="logout-btn">
+                        Logout
+                    </button>
+                </form>
+
+            {% else %}
+
+                <a href="{% url 'login' %}" class="login-btn">
+                    Login
+                </a>
+
+            {% endif %}
+
         </nav>
     </header>
 
@@ -608,6 +656,7 @@
             </p>
 
             <div class="hero-buttons">
+
                 <a href="#" class="btn primary-btn">
                     ＋ Generate Certificate →
                 </a>
@@ -615,6 +664,7 @@
                 <a href="#" class="btn secondary-btn">
                     ▦ Verify Certificate
                 </a>
+
             </div>
 
         </div>
@@ -627,11 +677,14 @@
 
                 <div class="certificate-top">
                     <div class="seal">🏆</div>
+
                     <h2>Certificate of Achievement</h2>
+
                     <p>DIGITAL CREDENTIAL · SATYACHAIN</p>
                 </div>
 
                 <div class="certificate-body">
+
                     <p>This certificate is proudly presented to</p>
 
                     <div class="name">Alex Johnson</div>
@@ -640,9 +693,11 @@
                         For successfully completing the program
                         and demonstrating outstanding achievement.
                     </p>
+
                 </div>
 
                 <div class="certificate-bottom">
+
                     <div class="signature">
                         <strong>Authorized Signature</strong>
                         <br>
@@ -650,6 +705,7 @@
                     </div>
 
                     <div class="qr-box">▦</div>
+
                 </div>
 
             </div>
@@ -675,39 +731,55 @@
         <div class="feature-container">
 
             <div class="feature-card blue-card">
+
                 <div class="feature-icon">🛡️</div>
+
                 <h3>Tamper-Proof</h3>
+
                 <p>
                     Certificates are digitally secured and designed
                     to protect against unauthorized modifications.
                 </p>
+
             </div>
 
             <div class="feature-card purple-card">
+
                 <div class="feature-icon">⚡</div>
+
                 <h3>Instant Verification</h3>
+
                 <p>
                     Verify certificate authenticity quickly
                     using a unique QR code.
                 </p>
+
             </div>
 
             <div class="feature-card green-card">
+
                 <div class="feature-icon">⚙️</div>
+
                 <h3>Automated Generation</h3>
+
                 <p>
                     Create and distribute digital certificates
                     efficiently with automated generation.
                 </p>
+
             </div>
 
             <div class="feature-card orange-card">
+
                 <div class="feature-icon">👥</div>
+
                 <h3>Structured Governance</h3>
+
                 <p>
                     Role-based access for Super Admin,
                     Event Organizers, and Public Verifiers.
                 </p>
+
             </div>
 
         </div>
@@ -723,27 +795,36 @@
         <div class="steps">
 
             <div class="step">
+
                 <div class="step-number">1</div>
+
                 <div>
                     <h3>Add Details</h3>
                     <p>Enter certificate and recipient information.</p>
                 </div>
+
             </div>
 
             <div class="step">
+
                 <div class="step-number">2</div>
+
                 <div>
                     <h3>Generate</h3>
                     <p>Create a digital certificate.</p>
                 </div>
+
             </div>
 
             <div class="step">
+
                 <div class="step-number">3</div>
+
                 <div>
                     <h3>Verify</h3>
                     <p>Scan the QR code and confirm authenticity.</p>
                 </div>
+
             </div>
 
         </div>
@@ -754,7 +835,9 @@
 
     <footer id="about">
 
-        <div class="footer-logo">Satya<span>Chain</span></div>
+        <div class="footer-logo">
+            Satya<span>Chain</span>
+        </div>
 
         <p>
             Digital Credentials. Trusted Verification.

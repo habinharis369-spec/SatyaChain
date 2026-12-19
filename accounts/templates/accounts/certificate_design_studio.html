@@ -1,0 +1,827 @@
+
+{% extends "accounts/base.html" %}
+
+{% block title %}Certificate Design Studio | SatyaChain{% endblock %}
+
+{% block content %}
+
+<style>
+    .studio-container {
+        max-width: 1200px;
+        margin: 30px auto;
+        padding: 25px;
+    }
+
+    .studio-header {
+        background: linear-gradient(135deg, #102344, #2457a6);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 25px;
+    }
+
+    .studio-header h1 {
+        margin: 0 0 10px;
+        font-size: 30px;
+    }
+
+    .studio-header p {
+        margin: 0;
+        color: #e2eaff;
+    }
+
+    .studio-card {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+        margin-bottom: 25px;
+    }
+
+    .studio-card h2 {
+        color: #102344;
+        margin-top: 0;
+        margin-bottom: 20px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        font-weight: 600;
+        color: #263750;
+        margin-bottom: 8px;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #d5dce8;
+        border-radius: 8px;
+        font-size: 15px;
+        box-sizing: border-box;
+    }
+
+    .form-group input[type="color"] {
+        height: 50px;
+        padding: 5px;
+    }
+
+    .form-group input[type="checkbox"] {
+        width: auto;
+        margin-right: 8px;
+    }
+
+    .help-text {
+        color: #6b7280;
+        font-size: 13px;
+        margin-top: 6px;
+    }
+
+    .save-btn {
+        background: #1d4ed8;
+        color: white;
+        padding: 13px 25px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .save-btn:hover {
+        background: #153eaa;
+    }
+
+    /* LIVE PREVIEW */
+
+    .live-preview-section {
+        margin-top: 30px;
+        padding-top: 25px;
+        border-top: 1px solid #e1e7ef;
+    }
+
+    .live-preview-section h3 {
+        color: #102344;
+        margin-bottom: 10px;
+        font-size: 22px;
+    }
+
+    .preview-help {
+        color: #6b7280;
+        font-size: 14px;
+        margin-bottom: 18px;
+        line-height: 1.6;
+    }
+
+    .certificate-preview {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1.414 / 1;
+        background-color: #f8fafc;
+        background-size: 100% 100%;
+        background-position: center;
+        background-repeat: no-repeat;
+        border: 4px solid #2457a6;
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 8%;
+        box-sizing: border-box;
+    }
+
+    .preview-logo {
+        position: absolute;
+        top: 8%;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 12%;
+        max-height: 15%;
+        object-fit: contain;
+        display: none;
+    }
+
+    .preview-heading {
+        font-size: clamp(14px, 3vw, 30px);
+        font-weight: 800;
+        margin-bottom: 12px;
+        overflow-wrap: anywhere;
+        max-width: 90%;
+    }
+
+    .preview-intro {
+        font-size: clamp(10px, 1.5vw, 16px);
+        color: #444;
+        margin-bottom: 10px;
+    }
+
+    .preview-recipient {
+        font-size: clamp(16px, 3vw, 28px);
+        font-weight: bold;
+        margin-bottom: 12px;
+        overflow-wrap: anywhere;
+        max-width: 90%;
+    }
+
+    .preview-event {
+        font-size: clamp(10px, 1.5vw, 16px);
+        color: #444;
+        overflow-wrap: anywhere;
+        max-width: 90%;
+    }
+
+    .preview-qr {
+        position: absolute;
+        bottom: 5%;
+        width: 11%;
+        aspect-ratio: 1;
+        background: white;
+        border: 2px solid #102344;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(6px, 1vw, 11px);
+        font-weight: bold;
+        color: #102344;
+        padding: 3px;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    .preview-qr.bottom-right {
+        right: 5%;
+    }
+
+    .preview-qr.bottom-left {
+        left: 5%;
+    }
+
+    .preview-style-modern {
+        border-color: #2457a6;
+    }
+
+    .preview-style-academic {
+        border-color: #102344;
+        border-width: 5px;
+    }
+
+    .preview-style-minimal {
+        border-color: #9ca3af;
+        border-width: 1px;
+    }
+
+    .preview-style-navy-gold {
+        border-color: #d4af37;
+        border-width: 5px;
+    }
+
+    .preview-style-traditional {
+        border-color: #7c2d12;
+        border-width: 5px;
+    }
+
+    /* SAVED TEMPLATES */
+
+    .template-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+    }
+
+    .template-item {
+        border: 1px solid #e1e7ef;
+        border-radius: 12px;
+        padding: 18px;
+        background: #f8fafc;
+    }
+
+    .template-item h3 {
+        color: #102344;
+        margin-top: 0;
+    }
+
+    .template-item img {
+        width: 100%;
+        max-height: 220px;
+        object-fit: contain;
+        background: white;
+        border-radius: 8px;
+        margin-bottom: 12px;
+    }
+
+    .default-label {
+        display: inline-block;
+        background: #dcfce7;
+        color: #166534;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .empty-message {
+        color: #6b7280;
+        padding: 15px;
+        background: #f8fafc;
+        border-radius: 8px;
+    }
+
+    @media (max-width: 600px) {
+        .studio-container {
+            padding: 12px;
+        }
+
+        .studio-card {
+            padding: 18px;
+        }
+
+        .studio-header h1 {
+            font-size: 24px;
+        }
+
+        .certificate-preview {
+            padding: 5%;
+        }
+    }
+</style>
+
+
+<div class="studio-container">
+
+    <!-- PAGE HEADER -->
+
+    <div class="studio-header">
+        <h1>Certificate Design Studio</h1>
+        <p>
+            Create beautiful certificate templates with live preview,
+            customize their appearance, and save reusable designs.
+        </p>
+    </div>
+
+
+    <!-- CREATE TEMPLATE FORM -->
+
+    <div class="studio-card">
+
+        <h2>Create a New Certificate Template</h2>
+
+        <form method="POST" enctype="multipart/form-data">
+
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="template_name">Template Name</label>
+
+                <input
+                    type="text"
+                    id="template_name"
+                    name="template_name"
+                    placeholder="Example: Python Workshop Certificate"
+                    required
+                >
+            </div>
+
+
+            <div class="form-group">
+                <label for="certificate_heading">
+                    Certificate Heading
+                </label>
+
+                <input
+                    type="text"
+                    id="certificate_heading"
+                    name="certificate_heading"
+                    value="CERTIFICATE OF ACHIEVEMENT"
+                    required
+                >
+            </div>
+
+
+            <div class="form-group">
+                <label for="design_style">Design Style</label>
+
+                <select id="design_style" name="design_style">
+
+                    <option value="MODERN">Modern</option>
+
+                    <option value="ACADEMIC">Academic</option>
+
+                    <option value="MINIMAL">Minimal</option>
+
+                    <option value="NAVY_GOLD">
+                        Navy Blue & Gold
+                    </option>
+
+                    <option value="TRADITIONAL">
+                        Traditional
+                    </option>
+
+                </select>
+            </div>
+
+
+            <div class="form-group">
+                <label for="text_color">
+                    Certificate Text Color
+                </label>
+
+                <input
+                    type="color"
+                    id="text_color"
+                    name="text_color"
+                    value="#1B2A4A"
+                >
+            </div>
+
+
+            <div class="form-group">
+                <label for="qr_position">
+                    QR Code Position
+                </label>
+
+                <select id="qr_position" name="qr_position">
+
+                    <option value="BOTTOM_RIGHT">
+                        Bottom Right
+                    </option>
+
+                    <option value="BOTTOM_LEFT">
+                        Bottom Left
+                    </option>
+
+                </select>
+            </div>
+
+
+            <div class="form-group">
+                <label for="background_image">
+                    Certificate Background Image
+                </label>
+
+                <input
+                    type="file"
+                    id="background_image"
+                    name="background_image"
+                    accept="image/*"
+                    required
+                >
+
+                <p class="help-text">
+                    Upload your blank certificate design as an image
+                    (PNG, JPG, or similar).
+                </p>
+            </div>
+
+
+            <div class="form-group">
+                <label for="logo_image">
+                    Institution or Organization Logo (Optional)
+                </label>
+
+                <input
+                    type="file"
+                    id="logo_image"
+                    name="logo_image"
+                    accept="image/*"
+                >
+
+                <p class="help-text">
+                    Upload your institution logo to display it on the certificate.
+                </p>
+            </div>
+
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="is_default">
+                    Set this template as my default certificate design
+                </label>
+            </div>
+
+
+            <button type="submit" class="save-btn">
+                Save Certificate Template
+            </button>
+
+        </form>
+
+
+        <!-- LIVE CERTIFICATE PREVIEW -->
+
+        <div class="live-preview-section">
+
+            <h3>✨ Live Certificate Preview</h3>
+
+            <p class="preview-help">
+                Your certificate design updates automatically as you customize it.
+                Upload a background image, change the heading, select a color,
+                or change the QR position to see the preview.
+            </p>
+
+
+            <div
+                id="certificatePreview"
+                class="certificate-preview preview-style-modern"
+            >
+
+                <img
+                    id="previewLogo"
+                    class="preview-logo"
+                    alt="Organization Logo Preview"
+                >
+
+
+                <div
+                    id="previewHeading"
+                    class="preview-heading"
+                    style="color: #1B2A4A;"
+                >
+                    CERTIFICATE OF ACHIEVEMENT
+                </div>
+
+
+                <div class="preview-intro">
+                    This certificate is proudly presented to
+                </div>
+
+
+                <div
+                    id="previewRecipient"
+                    class="preview-recipient"
+                    style="color: #1B2A4A;"
+                >
+                    Sample Student Name
+                </div>
+
+
+                <div class="preview-event">
+                    For successfully participating in
+                </div>
+
+
+                <div
+                    id="previewEvent"
+                    class="preview-recipient"
+                    style="font-size: clamp(12px, 2vw, 20px); color: #1B2A4A;"
+                >
+                    Sample Workshop Event
+                </div>
+
+
+                <div class="preview-event">
+                    Event Date: 15 December 2026
+                </div>
+
+
+                <div
+                    id="previewQR"
+                    class="preview-qr bottom-right"
+                >
+                    QR PREVIEW
+                </div>
+
+            </div>
+
+
+            <p class="preview-help">
+                Note: This is a visual preview. The actual QR code will be
+                generated when the certificate is issued.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- SAVED TEMPLATES -->
+
+    <div class="studio-card">
+
+        <h2>My Saved Certificate Templates</h2>
+
+        {% if my_templates %}
+
+            <div class="template-grid">
+
+                {% for template in my_templates %}
+
+                    <div class="template-item">
+
+                        <h3>{{ template.template_name }}</h3>
+
+
+                        {% if template.background_image %}
+
+                            <img
+                                src="{{ template.background_image.url }}"
+                                alt="{{ template.template_name }}"
+                            >
+
+                        {% endif %}
+
+
+                        <p>
+                            <strong>Heading:</strong>
+                            {{ template.certificate_heading }}
+                        </p>
+
+
+                        <p>
+                            <strong>Design Style:</strong>
+                            {{ template.get_design_style_display }}
+                        </p>
+
+
+                        <p>
+                            <strong>QR Position:</strong>
+                            {{ template.get_qr_position_display }}
+                        </p>
+
+
+                        <p>
+                            <strong>Text Color:</strong>
+                            {{ template.text_color }}
+                        </p>
+
+
+                        {% if template.logo_image %}
+
+                            <p>
+                                <strong>Organization Logo:</strong>
+                                Uploaded
+                            </p>
+
+                        {% endif %}
+
+
+                        {% if template.is_default %}
+
+                            <span class="default-label">
+                                Default Template
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <p class="empty-message">
+                You have not saved any certificate templates yet.
+                Create your first template using the form above.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+
+<!-- LIVE PREVIEW JAVASCRIPT -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const headingInput =
+        document.getElementById("certificate_heading");
+
+    const colorInput =
+        document.getElementById("text_color");
+
+    const styleInput =
+        document.getElementById("design_style");
+
+    const qrPositionInput =
+        document.getElementById("qr_position");
+
+    const backgroundInput =
+        document.getElementById("background_image");
+
+    const logoInput =
+        document.getElementById("logo_image");
+
+
+    const preview =
+        document.getElementById("certificatePreview");
+
+    const previewHeading =
+        document.getElementById("previewHeading");
+
+    const previewRecipient =
+        document.getElementById("previewRecipient");
+
+    const previewEvent =
+        document.getElementById("previewEvent");
+
+    const previewQR =
+        document.getElementById("previewQR");
+
+    const previewLogo =
+        document.getElementById("previewLogo");
+
+
+    let backgroundObjectURL = null;
+
+    let logoObjectURL = null;
+
+
+    // UPDATE PREVIEW CONTENT
+
+    function updatePreview() {
+
+        // Certificate heading
+        previewHeading.textContent =
+            headingInput.value || "CERTIFICATE OF ACHIEVEMENT";
+
+
+        // Certificate text color
+        previewHeading.style.color = colorInput.value;
+
+        previewRecipient.style.color = colorInput.value;
+
+        previewEvent.style.color = colorInput.value;
+
+
+        // Design style
+        preview.className = "certificate-preview";
+
+        const selectedStyle =
+            styleInput.value.toLowerCase().replace("_", "-");
+
+        preview.classList.add(
+            "preview-style-" + selectedStyle
+        );
+
+
+        // QR code position
+        previewQR.className = "preview-qr";
+
+        if (qrPositionInput.value === "BOTTOM_LEFT") {
+
+            previewQR.classList.add("bottom-left");
+
+        } else {
+
+            previewQR.classList.add("bottom-right");
+
+        }
+
+    }
+
+
+    // BACKGROUND IMAGE PREVIEW
+
+    backgroundInput.addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (file) {
+
+            if (!file.type.startsWith("image/")) {
+
+                alert("Please select a valid image file.");
+
+                this.value = "";
+
+                return;
+            }
+
+            if (backgroundObjectURL) {
+
+                URL.revokeObjectURL(backgroundObjectURL);
+
+            }
+
+            backgroundObjectURL =
+                URL.createObjectURL(file);
+
+            preview.style.backgroundImage =
+                "url('" + backgroundObjectURL + "')";
+
+        }
+
+    });
+
+
+    // LOGO IMAGE PREVIEW
+
+    logoInput.addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (file) {
+
+            if (!file.type.startsWith("image/")) {
+
+                alert("Please select a valid logo image.");
+
+                this.value = "";
+
+                return;
+            }
+
+            if (logoObjectURL) {
+
+                URL.revokeObjectURL(logoObjectURL);
+
+            }
+
+            logoObjectURL =
+                URL.createObjectURL(file);
+
+            previewLogo.src = logoObjectURL;
+
+            previewLogo.style.display = "block";
+
+        } else {
+
+            previewLogo.style.display = "none";
+
+        }
+
+    });
+
+
+    // INPUT CHANGE EVENTS
+
+    headingInput.addEventListener(
+        "input",
+        updatePreview
+    );
+
+    colorInput.addEventListener(
+        "input",
+        updatePreview
+    );
+
+    styleInput.addEventListener(
+        "change",
+        updatePreview
+    );
+
+    qrPositionInput.addEventListener(
+        "change",
+        updatePreview
+    );
+
+
+    // INITIAL PREVIEW
+
+    updatePreview();
+
+});
+</script>
+
+{% endblock %}
