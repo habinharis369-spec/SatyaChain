@@ -39,3 +39,8 @@ frontend/dist/
 
 # Older nested duplicate project copy
 /satyachain/
+
+# Local safety backup files - do not upload to GitHub
+accounts/dashboard_views_backup_before_certificate_management.py
+accounts/models_backup_before_certificate_management.py
+accounts/urls_backup_before_certificate_management.py
