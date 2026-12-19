@@ -1,0 +1,606 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Manage Certificates | SatyaChain</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background: #f3f6fb;
+            color: #1e293b;
+        }
+
+        .header {
+            background: #102a56;
+            color: white;
+            padding: 22px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            font-size: 25px;
+            margin-bottom: 6px;
+        }
+
+        .header p {
+            color: #d5e3f8;
+            font-size: 13px;
+        }
+
+        .back-button {
+            display: inline-block;
+            background: white;
+            color: #102a56;
+            padding: 11px 17px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .container {
+            max-width: 1450px;
+            margin: 35px auto;
+            padding: 0 22px;
+        }
+
+        .messages {
+            margin-bottom: 20px;
+        }
+
+        .message {
+            padding: 13px 16px;
+            border-radius: 7px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .message.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .message.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .message.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+            border-left: 5px solid #2563eb;
+        }
+
+        .summary-card h3 {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .summary-card .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #102a56;
+        }
+
+        .section-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: #102a56;
+            margin-bottom: 8px;
+        }
+
+        .section-description {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 22px;
+        }
+
+        .filter-form {
+            display: grid;
+            grid-template-columns: 2fr 1fr auto auto;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #334155;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            outline: none;
+            font-size: 13px;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #2563eb;
+        }
+
+        .button {
+            display: inline-block;
+            border: none;
+            padding: 12px 17px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .search-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .reset-button {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1150px;
+        }
+
+        thead {
+            background: #eff4fb;
+        }
+
+        th {
+            padding: 15px 12px;
+            text-align: left;
+            color: #334155;
+            font-size: 12px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #dbe3ee;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 15px 12px;
+            font-size: 13px;
+            border-bottom: 1px solid #e8edf4;
+            color: #475569;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .participant-name {
+            color: #102a56;
+            font-weight: bold;
+            min-width: 120px;
+        }
+
+        .participant-email {
+            font-size: 12px;
+            color: #64748b;
+            overflow-wrap: anywhere;
+            min-width: 150px;
+        }
+
+        .certificate-id {
+            font-size: 11px;
+            word-break: break-all;
+            max-width: 170px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .status.verified {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status.revoked {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status.failed {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            min-width: 180px;
+        }
+
+        .details-button {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .download-button {
+            background: #102a56;
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 45px 15px;
+            color: #64748b;
+        }
+
+        .empty-state h3 {
+            color: #102a56;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        @media (max-width: 850px) {
+            .filter-form {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .header {
+                padding: 20px;
+            }
+
+            .container {
+                margin-top: 20px;
+                padding: 0 12px;
+            }
+
+            .section-card {
+                padding: 17px;
+            }
+
+            .filter-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="header">
+
+        <div>
+            <h1>📜 Manage Certificates</h1>
+            <p>View, search and manage your issued digital certificates.</p>
+        </div>
+
+        <a href="{% url 'dashboard' %}" class="back-button">
+            ← Back to Dashboard
+        </a>
+
+    </header>
+
+    <main class="container">
+
+        <!-- Django Messages -->
+        {% if messages %}
+
+            <div class="messages">
+
+                {% for message in messages %}
+
+                    <div class="message {{ message.tags }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% endif %}
+
+        <!-- Total Certificate Count -->
+        <div class="summary-card">
+
+            <h3>TOTAL CERTIFICATES ISSUED</h3>
+
+            <div class="number">
+                {{ total_certificates }}
+            </div>
+
+        </div>
+
+        <!-- Search and Filter -->
+        <section class="section-card">
+
+            <h2 class="section-title">Find Certificates</h2>
+
+            <p class="section-description">
+                Search using participant name, email address or certificate ID.
+                You can also filter certificates by event.
+            </p>
+
+            <form method="GET" class="filter-form">
+
+                <div class="form-group">
+
+                    <label for="search">Search Certificates</label>
+
+                    <input
+                        type="text"
+                        id="search"
+                        name="search"
+                        placeholder="Enter name, email or certificate ID"
+                        value="{{ search_query }}"
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="event">Filter by Event</label>
+
+                    <select name="event" id="event">
+
+                        <option value="">All Events</option>
+
+                        {% for event in my_events %}
+
+                            <option
+                                value="{{ event.id }}"
+                                {% if selected_event == event.id|stringformat:"s" %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ event.event_name }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <button type="submit" class="button search-button">
+                    🔍 Search
+                </button>
+
+                <a
+                    href="{% url 'manage_certificates' %}"
+                    class="button reset-button"
+                >
+                    Reset
+                </a>
+
+            </form>
+
+        </section>
+
+        <!-- Certificate Records -->
+        <section class="section-card">
+
+            <h2 class="section-title">Issued Certificate Records</h2>
+
+            <p class="section-description">
+                Review your issued certificates and their current verification status.
+            </p>
+
+            {% if certificate_rows %}
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+                                <th>Participant</th>
+                                <th>Email Address</th>
+                                <th>Event</th>
+                                <th>Certificate ID</th>
+                                <th>Issued Date</th>
+                                <th>Verification Status</th>
+                                <th>Actions</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for row in certificate_rows %}
+
+                                {% with certificate=row.certificate %}
+
+                                    <tr>
+
+                                        <!-- Participant -->
+                                        <td>
+                                            <div class="participant-name">
+                                                {{ certificate.participant_name }}
+                                            </div>
+                                        </td>
+
+                                        <!-- Email Address -->
+                                        <td>
+                                            <div class="participant-email">
+                                                {{ certificate.participant_email }}
+                                            </div>
+                                        </td>
+
+                                        <!-- Event -->
+                                        <td>
+                                            {{ certificate.event.event_name }}
+                                        </td>
+
+                                        <!-- Certificate ID -->
+                                        <td>
+                                            <div class="certificate-id">
+                                                {{ certificate.certificate_id }}
+                                            </div>
+                                        </td>
+
+                                        <!-- Issued Date -->
+                                        <td>
+                                            {{ certificate.issued_at|date:"d M Y" }}
+                                        </td>
+
+                                        <!-- Verification Status -->
+                                        <td>
+
+                                            {% if not certificate.is_valid %}
+
+                                                <span class="status revoked">
+                                                    Revoked / Invalid
+                                                </span>
+
+                                            {% elif not row.integrity_ok %}
+
+                                                <span class="status failed">
+                                                    Integrity Failed
+                                                </span>
+
+                                            {% elif row.is_verified %}
+
+                                                <span class="status verified">
+                                                    Verified
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="status failed">
+                                                    Not Verified
+                                                </span>
+
+                                            {% endif %}
+
+                                        </td>
+
+                                        <!-- Actions -->
+                                        <td>
+
+                                            <div class="action-buttons">
+
+                                                <a
+                                                    href="{% url 'certificate_details' certificate.certificate_id %}"
+                                                    class="button details-button"
+                                                >
+                                                    View Details
+                                                </a>
+
+                                                <a
+                                                    href="{% url 'download_certificate' certificate.certificate_id %}"
+                                                    class="button download-button"
+                                                >
+                                                    Download PDF
+                                                </a>
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                {% endwith %}
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-state">
+
+                    <h3>No Certificates Found</h3>
+
+                    <p>
+                        No certificates match your search or selected event.
+                        Try changing your search or resetting the filters.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+
+        <p>
+            © {% now "Y" %} SatyaChain.
+            Secure Digital Credential Generation and Verification Platform.
+        </p>
+
+    </footer>
+
+</body>
+</html>

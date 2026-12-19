@@ -114,6 +114,31 @@ urlpatterns = [
         name="download_certificate",
     ),
 
+    # ======================================================
+    # CERTIFICATE MANAGEMENT
+    # ======================================================
+
+    # View and Manage All Issued Certificates
+    path(
+        "dashboard/event-organizer/manage-certificates/",
+        dashboard_views.manage_certificates,
+        name="manage_certificates",
+    ),
+
+    # View Individual Certificate Details
+    path(
+        "dashboard/event-organizer/certificate/<uuid:certificate_id>/details/",
+        dashboard_views.certificate_details,
+        name="certificate_details",
+    ),
+
+    # Revoke Individual Certificate
+    path(
+        "dashboard/event-organizer/certificate/<uuid:certificate_id>/revoke/",
+        dashboard_views.revoke_certificate,
+        name="revoke_certificate",
+    ),
+
     # Public - Verify Digital Certificate using QR Code
     path(
         "verify-certificate/<uuid:certificate_id>/",

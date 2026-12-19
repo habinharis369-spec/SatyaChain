@@ -177,6 +177,24 @@ class DigitalCertificate(models.Model):
         default=True
     )
 
+    # Certificate revocation tracking
+    revoked_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    revoked_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="revoked_certificates"
+    )
+
+    revocation_reason = models.TextField(
+        blank=True
+    )
+
     def generate_verification_hash(self):
 
         certificate_data = {

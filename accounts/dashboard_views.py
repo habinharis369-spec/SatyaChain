@@ -17,6 +17,10 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.urls import reverse
 
+from django.db.models import Q
+from django.utils import timezone
+import uuid
+
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib.utils import ImageReader
@@ -1799,3 +1803,219 @@ def bulk_certificate_generate(request):
             "Please check the participant data and try again."
         )
         return redirect("bulk_certificate_upload")
+
+# ==========================================================
+# CERTIFICATE MANAGEMENT
+# ==========================================================
+
+
+@login_required
+def manage_certificates(request):
+    """
+    Display certificates issued by the logged-in Event Organizer.
+    Supports searching and filtering by event.
+    """
+
+    if request.user.profile.role != "EVENT_ORGANIZER":
+        return redirect("dashboard")
+
+    if request.user.profile.approval_status != "APPROVED":
+        messages.error(
+            request,
+            "Your Event Organizer account is not approved yet."
+        )
+        return redirect("dashboard")
+
+    # Get certificates belonging to this organizer.
+    certificates = (
+        DigitalCertificate.objects.filter(
+            event__organizer=request.user
+        )
+        .select_related("event")
+        .order_by("-issued_at")
+    )
+
+    # Count all certificates before applying search/filter.
+    total_certificates = certificates.count()
+
+    # Search by participant name, email or certificate ID.
+    search_query = request.GET.get("search", "").strip()
+
+    if search_query:
+        search_filter = (
+            Q(participant_name__icontains=search_query)
+            | Q(participant_email__icontains=search_query)
+        )
+
+        try:
+            certificate_uuid = uuid.UUID(search_query)
+            search_filter |= Q(certificate_id=certificate_uuid)
+        except (ValueError, TypeError, AttributeError):
+            pass
+
+        certificates = certificates.filter(search_filter)
+
+    # Filter certificates by event.
+    selected_event = request.GET.get("event", "").strip()
+
+    if selected_event:
+        try:
+            selected_event_id = int(selected_event)
+            certificates = certificates.filter(
+                event_id=selected_event_id
+            )
+        except (ValueError, TypeError):
+            selected_event = ""
+
+    # Calculate verification status.
+    certificate_rows = []
+
+    for certificate in certificates:
+        integrity_ok = certificate.verify_integrity()
+
+        certificate_rows.append({
+            "certificate": certificate,
+            "integrity_ok": integrity_ok,
+            "is_verified": (
+                certificate.is_valid and integrity_ok
+            ),
+        })
+
+    my_events = Event.objects.filter(
+        organizer=request.user
+    ).order_by("-event_date")
+
+    context = {
+        "certificate_rows": certificate_rows,
+        "my_events": my_events,
+        "search_query": search_query,
+        "selected_event": selected_event,
+        "total_certificates": total_certificates,
+    }
+
+    return render(
+        request,
+        "accounts/manage_certificates.html",
+        context
+    )
+
+
+@login_required
+def certificate_details(request, certificate_id):
+    """
+    Display complete details of an issued certificate.
+    """
+
+    if request.user.profile.role != "EVENT_ORGANIZER":
+        return redirect("dashboard")
+
+    if request.user.profile.approval_status != "APPROVED":
+        messages.error(
+            request,
+            "Your Event Organizer account is not approved yet."
+        )
+        return redirect("dashboard")
+
+    certificate = get_object_or_404(
+        DigitalCertificate.objects.select_related(
+            "event",
+            "revoked_by"
+        ),
+        certificate_id=certificate_id,
+        event__organizer=request.user
+    )
+
+    integrity_ok = certificate.verify_integrity()
+
+    is_verified = (
+        certificate.is_valid and integrity_ok
+    )
+
+    context = {
+        "certificate": certificate,
+        "integrity_ok": integrity_ok,
+        "is_verified": is_verified,
+    }
+
+    return render(
+        request,
+        "accounts/certificate_details.html",
+        context
+    )
+
+
+@login_required
+@require_POST
+def revoke_certificate(request, certificate_id):
+    """
+    Revoke a certificate and record the revocation details.
+    """
+
+    if request.user.profile.role != "EVENT_ORGANIZER":
+        return redirect("dashboard")
+
+    if request.user.profile.approval_status != "APPROVED":
+        messages.error(
+            request,
+            "Your Event Organizer account is not approved yet."
+        )
+        return redirect("dashboard")
+
+    certificate = get_object_or_404(
+        DigitalCertificate,
+        certificate_id=certificate_id,
+        event__organizer=request.user
+    )
+
+    # Check whether the certificate is already revoked.
+    if not certificate.is_valid:
+        messages.warning(
+            request,
+            "This certificate has already been revoked or marked invalid."
+        )
+        return redirect(
+            "certificate_details",
+            certificate_id=certificate.certificate_id
+        )
+
+    # Get revocation reason from the submitted form.
+    reason = request.POST.get(
+        "revocation_reason",
+        ""
+    ).strip()
+
+    if not reason:
+        messages.error(
+            request,
+            "Please provide a reason for revoking this certificate."
+        )
+        return redirect(
+            "certificate_details",
+            certificate_id=certificate.certificate_id
+        )
+
+    # Save revocation information.
+    certificate.is_valid = False
+    certificate.revoked_at = timezone.now()
+    certificate.revoked_by = request.user
+    certificate.revocation_reason = reason
+
+    certificate.save(
+        update_fields=[
+            "is_valid",
+            "revoked_at",
+            "revoked_by",
+            "revocation_reason",
+        ]
+    )
+
+    messages.success(
+        request,
+        "The certificate has been revoked successfully. "
+        "Its public verification will now show it as invalid."
+    )
+
+    return redirect(
+        "certificate_details",
+        certificate_id=certificate.certificate_id
+    )

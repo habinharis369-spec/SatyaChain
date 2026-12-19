@@ -1,0 +1,374 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Details | SatyaChain</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f6fb;
+            color: #263449;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: #142b50;
+            font-size: 27px;
+        }
+
+        .back-button, .download-button {
+            display: inline-block;
+            padding: 11px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .back-button {
+            background: #e2eaf5;
+            color: #18365f;
+        }
+
+        .download-button {
+            background: #1769c2;
+            color: white;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 14px rgba(0,0,0,0.07);
+            margin-bottom: 22px;
+        }
+
+        .card h2 {
+            color: #17365f;
+            font-size: 19px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e5eaf1;
+            padding-bottom: 12px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .detail-label {
+            color: #718096;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .detail-value {
+            color: #263449;
+            font-size: 15px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .verified {
+            background: #d9f5e5;
+            color: #087443;
+        }
+
+        .revoked, .failed {
+            background: #ffe1e1;
+            color: #b42318;
+        }
+
+        .unverified {
+            background: #fff1cc;
+            color: #8a5b00;
+        }
+
+        .revocation-box {
+            background: #fff8f6;
+            border: 1px solid #f3c5bc;
+            border-radius: 9px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+
+        .revocation-box h3 {
+            color: #a52a20;
+            margin-bottom: 12px;
+        }
+
+        .revocation-box p {
+            margin-bottom: 9px;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            margin-top: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 110px;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            resize: vertical;
+            font-size: 14px;
+        }
+
+        .revoke-button {
+            margin-top: 15px;
+            background: #c62828;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            padding: 12px 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .revoke-button:hover {
+            background: #a51f1f;
+        }
+
+        .messages {
+            margin-bottom: 20px;
+        }
+
+        .message {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 7px;
+            background: #e7efff;
+            color: #17365f;
+        }
+
+        footer {
+            text-align: center;
+            color: #8491a3;
+            font-size: 13px;
+            margin-top: 25px;
+        }
+
+        @media (max-width: 650px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Certificate Details</h1>
+
+        <a href="{% url 'manage_certificates' %}" class="back-button">
+            ← Back to Certificates
+        </a>
+    </div>
+
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <h2>Verification Status</h2>
+
+        {% if not certificate.is_valid %}
+            <span class="status revoked">Revoked / Invalid</span>
+        {% elif not integrity_ok %}
+            <span class="status failed">Integrity Failed</span>
+        {% elif is_verified %}
+            <span class="status verified">Verified Successfully</span>
+        {% else %}
+            <span class="status unverified">Not Verified</span>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2>Participant Information</h2>
+
+        <div class="details-grid">
+            <div>
+                <div class="detail-label">Participant Name</div>
+                <div class="detail-value">{{ certificate.participant_name }}</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Participant Email</div>
+                <div class="detail-value">{{ certificate.participant_email }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Event Information</h2>
+
+        <div class="details-grid">
+            <div>
+                <div class="detail-label">Event Name</div>
+                <div class="detail-value">{{ certificate.event.event_name }}</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Event Date</div>
+                <div class="detail-value">{{ certificate.event.event_date|date:"d M Y" }}</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Venue</div>
+                <div class="detail-value">{{ certificate.event.venue|default:"Not provided" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Certificate Information</h2>
+
+        <div class="details-grid">
+            <div>
+                <div class="detail-label">Certificate ID</div>
+                <div class="detail-value">{{ certificate.certificate_id }}</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Issue Date</div>
+                <div class="detail-value">{{ certificate.issued_at|date:"d M Y, h:i A" }}</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Verification Hash</div>
+                <div class="detail-value">{{ certificate.verification_hash }}</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Certificate Validity</div>
+                <div class="detail-value">
+                    {% if certificate.is_valid %}Valid{% else %}Invalid / Revoked{% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if certificate.is_valid and integrity_ok %}
+            <p style="margin-top: 22px;">
+                <a href="{% url 'download_certificate' certificate.certificate_id %}"
+                   class="download-button">
+                    Download Certificate PDF
+                </a>
+            </p>
+        {% endif %}
+    </div>
+
+    {% if certificate.revoked_at or certificate.revocation_reason %}
+    <div class="card">
+        <h2>Revocation Information</h2>
+
+        <div class="revocation-box">
+            <h3>This certificate has been revoked or marked invalid.</h3>
+
+            <p>
+                <strong>Revoked At:</strong>
+                {{ certificate.revoked_at|date:"d M Y, h:i A"|default:"Not recorded" }}
+            </p>
+
+            <p>
+                <strong>Revoked By:</strong>
+                {{ certificate.revoked_by.username|default:"Not recorded" }}
+            </p>
+
+            <p>
+                <strong>Reason:</strong>
+                {{ certificate.revocation_reason|default:"No reason recorded" }}
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if certificate.is_valid and integrity_ok %}
+    <div class="card">
+        <h2>Revoke Certificate</h2>
+
+        <p>
+            Use this option only when a certificate must be permanently
+            marked invalid. The public verification page will then show
+            that the certificate is invalid.
+        </p>
+
+        <form method="POST"
+              action="{% url 'revoke_certificate' certificate.certificate_id %}"
+              onsubmit="return confirm('Are you sure you want to revoke this certificate? This action will make it invalid.');">
+
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="revocation_reason">Reason for Revocation</label>
+
+                <textarea
+                    id="revocation_reason"
+                    name="revocation_reason"
+                    placeholder="Enter the reason for revoking this certificate..."
+                    required></textarea>
+            </div>
+
+            <button type="submit" class="revoke-button">
+                Revoke Certificate
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <footer>
+        SatyaChain — Secure Digital Credential Management
+    </footer>
+
+</div>
+</body>
+</html>
