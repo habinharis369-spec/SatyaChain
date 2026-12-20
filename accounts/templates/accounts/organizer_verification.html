@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SatyaChain | QR Verification</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        .header {
+            background: #102a56;
+            color: white;
+            padding: 25px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .header h1 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .header p {
+            color: #dbeafe;
+            font-size: 13px;
+        }
+
+        .back-button {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            padding: 11px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .back-button:hover {
+            background: #1d4ed8;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 30px auto;
+            padding: 0 22px;
+        }
+
+        .notice {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            padding: 14px 16px;
+            border-radius: 9px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .summary-card {
+            background: white;
+            border-radius: 10px;
+            padding: 21px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+            border: 1px solid #e8edf4;
+        }
+
+        .summary-card h3 {
+            color: #64748b;
+            font-size: 11px;
+            letter-spacing: 0.6px;
+            margin-bottom: 11px;
+        }
+
+        .summary-number {
+            color: #102a56;
+            font-size: 29px;
+            font-weight: 700;
+        }
+
+        .summary-card.verified .summary-number {
+            color: #15803d;
+        }
+
+        .summary-card.revoked .summary-number {
+            color: #b91c1c;
+        }
+
+        .summary-card.failed .summary-number {
+            color: #b45309;
+        }
+
+        .section-card {
+            background: white;
+            border-radius: 10px;
+            padding: 23px;
+            margin-bottom: 24px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+            border: 1px solid #e8edf4;
+        }
+
+        .section-title {
+            color: #102a56;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .section-description {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .filter-form {
+            display: grid;
+            grid-template-columns: minmax(220px, 2fr) minmax(180px, 1fr) auto auto;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .form-group label {
+            display: block;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 13px;
+            background: white;
+            color: #1e293b;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: 2px solid #bfdbfe;
+            border-color: #2563eb;
+        }
+
+        .filter-button,
+        .reset-button,
+        .verify-button {
+            display: inline-block;
+            border: none;
+            text-decoration: none;
+            padding: 11px 15px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .filter-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .filter-button:hover {
+            background: #1d4ed8;
+        }
+
+        .reset-button {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .reset-button:hover {
+            background: #cbd5e1;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1000px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f1f5f9;
+            color: #475569;
+            text-align: left;
+            padding: 13px 12px;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #dbe3ee;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 12px;
+            font-size: 12px;
+            border-bottom: 1px solid #e8edf4;
+            color: #475569;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .participant-name {
+            color: #102a56;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .participant-email {
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        .certificate-id {
+            font-size: 11px;
+            word-break: break-all;
+            max-width: 180px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status.verified {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status.revoked {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status.failed {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .integrity-pass {
+            color: #15803d;
+            font-weight: 700;
+        }
+
+        .integrity-fail {
+            color: #b45309;
+            font-weight: 700;
+        }
+
+        .verify-button {
+            background: #102a56;
+            color: white;
+        }
+
+        .verify-button:hover {
+            background: #1e40af;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 45px 15px;
+            color: #64748b;
+        }
+
+        .empty-state h3 {
+            color: #102a56;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        @media (max-width: 900px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .filter-form {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .header {
+                padding: 20px;
+            }
+
+            .container {
+                margin-top: 20px;
+                padding: 0 12px;
+            }
+
+            .section-card {
+                padding: 17px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .summary-card {
+                padding: 15px;
+            }
+
+            .summary-number {
+                font-size: 24px;
+            }
+
+            .filter-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div>
+            <h1>🔐 QR Verification</h1>
+            <p>Review certificate validity and integrity for your events.</p>
+        </div>
+
+        <a href="{% url 'event_organizer_dashboard' %}" class="back-button">
+            ← Back to Dashboard
+        </a>
+    </header>
+
+    <main class="container">
+
+        <div class="notice">
+            <strong>About this page:</strong>
+            This page lists certificates issued for your events and displays
+            their current validity and integrity-check status. Use
+            <strong>Open Verification</strong> to view the public verification
+            page for an individual certificate. This page does not record
+            individual QR scans.
+        </div>
+
+        <section class="summary-grid">
+
+            <div class="summary-card">
+                <h3>TOTAL CERTIFICATES</h3>
+                <div class="summary-number">{{ total_certificates }}</div>
+            </div>
+
+            <div class="summary-card verified">
+                <h3>VALID AND INTEGRITY PASSED</h3>
+                <div class="summary-number">{{ verified_count }}</div>
+            </div>
+
+            <div class="summary-card revoked">
+                <h3>REVOKED CERTIFICATES</h3>
+                <div class="summary-number">{{ revoked_count }}</div>
+            </div>
+
+            <div class="summary-card failed">
+                <h3>INTEGRITY CHECK FAILED</h3>
+                <div class="summary-number">{{ integrity_failed_count }}</div>
+            </div>
+
+        </section>
+
+        <section class="section-card">
+
+            <h2 class="section-title">Find Certificates</h2>
+
+            <p class="section-description">
+                Search by participant name, email address or complete
+                certificate ID. You can also filter the list by event.
+            </p>
+
+            <form method="GET" class="filter-form">
+
+                <div class="form-group">
+                    <label for="search">Search Certificates</label>
+                    <input
+                        type="text"
+                        id="search"
+                        name="search"
+                        placeholder="Name, email or certificate ID"
+                        value="{{ search_query }}"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="event">Filter by Event</label>
+                    <select name="event" id="event">
+                        <option value="">All Events</option>
+
+                        {% for event in my_events %}
+                            <option
+                                value="{{ event.id }}"
+                                {% if selected_event == event.id|stringformat:"s" %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ event.event_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="filter-button">
+                    Search
+                </button>
+
+                <a href="{% url 'organizer_verification' %}" class="reset-button">
+                    Reset
+                </a>
+
+            </form>
+
+        </section>
+
+        <section class="section-card">
+
+            <h2 class="section-title">Certificate Verification Status</h2>
+
+            <p class="section-description">
+                The status below is calculated from the certificate's current
+                validity and SHA-256 integrity check.
+            </p>
+
+            <div class="table-wrapper">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Participant</th>
+                            <th>Event</th>
+                            <th>Certificate ID</th>
+                            <th>Issued Date</th>
+                            <th>Certificate Status</th>
+                            <th>Integrity</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for row in certificate_rows %}
+
+                            <tr>
+                                <td>
+                                    <div class="participant-name">
+                                        {{ row.certificate.participant_name }}
+                                    </div>
+                                    <div class="participant-email">
+                                        {{ row.certificate.participant_email }}
+                                    </div>
+                                </td>
+
+                                <td>
+                                    {{ row.certificate.event.event_name }}
+                                </td>
+
+                                <td class="certificate-id">
+                                    {{ row.certificate.certificate_id }}
+                                </td>
+
+                                <td>
+                                    {{ row.certificate.issued_at|date:"d M Y, h:i A" }}
+                                </td>
+
+                                <td>
+                                    {% if row.is_verified %}
+                                        <span class="status verified">
+                                            VALID
+                                        </span>
+                                    {% elif not row.certificate.is_valid %}
+                                        <span class="status revoked">
+                                            REVOKED
+                                        </span>
+                                    {% else %}
+                                        <span class="status failed">
+                                            NOT VERIFIED
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if row.integrity_ok %}
+                                        <span class="integrity-pass">
+                                            Passed
+                                        </span>
+                                    {% else %}
+                                        <span class="integrity-fail">
+                                            Failed
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <a
+                                        href="{% url 'verify_certificate' row.certificate.certificate_id %}"
+                                        class="verify-button"
+                                        target="_blank"
+                                        rel="noopener"
+                                    >
+                                        Open Verification
+                                    </a>
+                                </td>
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+                                <td colspan="7">
+                                    <div class="empty-state">
+                                        <h3>No Certificates Found</h3>
+                                        <p>
+                                            No certificates match your search
+                                            or selected event. Try changing
+                                            your search or resetting the filter.
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        © 2026 SatyaChain. Secure Digital Credential Verification.
+    </footer>
+
+</body>
+</html>

@@ -1,4 +1,3 @@
-
 from django.urls import path
 from . import views
 from . import dashboard_views
@@ -56,6 +55,20 @@ urlpatterns = [
         "dashboard/super-admin/reject-organizer/<int:profile_id>/",
         dashboard_views.reject_organizer,
         name="reject_organizer",
+    ),
+
+    # Event Organizer - Manage Participants
+    path(
+        "dashboard/event-organizer/participants/",
+        dashboard_views.organizer_participants,
+        name="organizer_participants",
+    ),
+
+    # Event Organizer - QR Verification
+    path(
+        "dashboard/event-organizer/verification/",
+        dashboard_views.organizer_verification,
+        name="organizer_verification",
     ),
 
     # Event Organizer - Create Event

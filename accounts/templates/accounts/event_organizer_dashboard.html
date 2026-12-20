@@ -452,11 +452,11 @@
             🎨 Certificate Design Studio
         </a>
 
-        <a href="#participants" class="nav-link">
+        <a href="{% url 'organizer_participants' %}" class="nav-link">
             ♙ Participants
         </a>
 
-        <a href="#verification" class="nav-link">
+        <a href="{% url 'organizer_verification' %}" class="nav-link">
             ▧ QR Verification
         </a>
 
@@ -684,7 +684,7 @@
                         for certificate generation.
                     </p>
 
-                    <a href="#participants" class="action-button">
+                    <a href="{% url 'organizer_participants' %}" class="action-button">
                         Manage Participants
                     </a>
 
@@ -702,7 +702,7 @@
                         using unique QR codes.
                     </p>
 
-                    <a href="#verification" class="action-button">
+                    <a href="{% url 'organizer_verification' %}" class="action-button">
                         View Verification
                     </a>
 

@@ -307,6 +307,170 @@ def event_organizer_dashboard(request):
 
 
 @login_required
+def organizer_participants(request):
+    """
+    Display certificate recipients for the logged-in approved organizer.
+    Records are strictly limited to events owned by this organizer.
+    """
+
+    if request.user.profile.role != "EVENT_ORGANIZER":
+        return redirect("dashboard")
+
+    if request.user.profile.approval_status != "APPROVED":
+        messages.error(
+            request,
+            "Your Event Organizer account is not approved yet."
+        )
+        return redirect("dashboard")
+
+    my_events = Event.objects.filter(
+        organizer=request.user
+    ).order_by("-created_at")
+
+    participants = (
+        DigitalCertificate.objects.filter(
+            event__organizer=request.user
+        )
+        .select_related("event")
+        .order_by("-issued_at")
+    )
+
+    search_query = request.GET.get("search", "").strip()
+    if search_query:
+        participants = participants.filter(
+            Q(participant_name__icontains=search_query)
+            | Q(participant_email__icontains=search_query)
+        )
+
+    selected_event = request.GET.get("event", "").strip()
+    if selected_event:
+        try:
+            selected_event_id = int(selected_event)
+            participants = participants.filter(
+                event_id=selected_event_id
+            )
+        except (ValueError, TypeError):
+            selected_event = ""
+
+    total_participants = (
+        participants.values("participant_email")
+        .distinct()
+        .count()
+    )
+
+    context = {
+        "participants": participants,
+        "my_events": my_events,
+        "search_query": search_query,
+        "selected_event": selected_event,
+        "total_participants": total_participants,
+        "total_recipient_records": participants.count(),
+    }
+
+    return render(
+        request,
+        "accounts/organizer_participants.html",
+        context,
+    )
+
+
+@login_required
+def organizer_verification(request):
+    """
+    Display certificates issued for events owned by the logged-in
+    approved organizer, with links to their public verification pages.
+    """
+
+    if request.user.profile.role != "EVENT_ORGANIZER":
+        return redirect("dashboard")
+
+    if request.user.profile.approval_status != "APPROVED":
+        messages.error(
+            request,
+            "Your Event Organizer account is not approved yet."
+        )
+        return redirect("dashboard")
+
+    my_events = Event.objects.filter(
+        organizer=request.user
+    ).order_by("-created_at")
+
+    # Always restrict this list to certificates belonging to this organizer.
+    certificates = (
+        DigitalCertificate.objects.filter(
+            event__organizer=request.user
+        )
+        .select_related("event")
+        .order_by("-issued_at")
+    )
+
+    # Search by participant name, email, or a complete certificate UUID.
+    search_query = request.GET.get("search", "").strip()
+    if search_query:
+        search_filter = (
+            Q(participant_name__icontains=search_query)
+            | Q(participant_email__icontains=search_query)
+        )
+
+        try:
+            certificate_uuid = uuid.UUID(search_query)
+            search_filter |= Q(certificate_id=certificate_uuid)
+        except (ValueError, TypeError, AttributeError):
+            pass
+
+        certificates = certificates.filter(search_filter)
+
+    # Apply an event filter only to the already organizer-scoped queryset.
+    selected_event = request.GET.get("event", "").strip()
+    if selected_event:
+        try:
+            selected_event_id = int(selected_event)
+            certificates = certificates.filter(event_id=selected_event_id)
+        except (ValueError, TypeError):
+            selected_event = ""
+
+    # Prepare integrity and validity information for the verification table.
+    certificate_rows = []
+    verified_count = 0
+    revoked_count = 0
+    integrity_failed_count = 0
+
+    for certificate in certificates:
+        integrity_ok = certificate.verify_integrity()
+        is_verified = certificate.is_valid and integrity_ok
+
+        if is_verified:
+            verified_count += 1
+        elif not certificate.is_valid:
+            revoked_count += 1
+        else:
+            integrity_failed_count += 1
+
+        certificate_rows.append({
+            "certificate": certificate,
+            "integrity_ok": integrity_ok,
+            "is_verified": is_verified,
+        })
+
+    context = {
+        "certificate_rows": certificate_rows,
+        "my_events": my_events,
+        "search_query": search_query,
+        "selected_event": selected_event,
+        "total_certificates": len(certificate_rows),
+        "verified_count": verified_count,
+        "revoked_count": revoked_count,
+        "integrity_failed_count": integrity_failed_count,
+    }
+
+    return render(
+        request,
+        "accounts/organizer_verification.html",
+        context,
+    )
+
+
+@login_required
 def create_event(request):
 
     """

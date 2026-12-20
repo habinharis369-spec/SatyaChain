@@ -1,0 +1,350 @@
+
+{% extends "accounts/base.html" %}
+
+{% block title %}Manage Participants | SatyaChain{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-layout {
+        display: flex;
+        min-height: 100vh;
+    }
+
+    .sidebar {
+        width: 250px;
+        background: #0f172a;
+        color: white;
+        padding: 30px 20px;
+        flex-shrink: 0;
+    }
+
+    .brand {
+        font-size: 23px;
+        font-weight: 700;
+        margin-bottom: 35px;
+    }
+
+    .sidebar p {
+        color: #94a3b8;
+        font-size: 12px;
+        margin-bottom: 12px;
+        text-transform: uppercase;
+    }
+
+    .sidebar a {
+        display: block;
+        color: #cbd5e1;
+        text-decoration: none;
+        padding: 13px 14px;
+        border-radius: 7px;
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+
+    .sidebar a:hover,
+    .sidebar a.active {
+        background: #2563eb;
+        color: white;
+    }
+
+    .main-content {
+        flex: 1;
+        padding: 35px;
+        min-width: 0;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 25px;
+    }
+
+    h1 {
+        font-size: 27px;
+        color: #0f172a;
+        margin-bottom: 7px;
+    }
+
+    .subtitle {
+        color: #64748b;
+        font-size: 14px;
+    }
+
+    .back-button,
+    .search-button,
+    .reset-button {
+        display: inline-block;
+        padding: 11px 17px;
+        border-radius: 7px;
+        text-decoration: none;
+        font-size: 14px;
+        border: none;
+        cursor: pointer;
+    }
+
+    .back-button,
+    .search-button {
+        background: #2563eb;
+        color: white;
+    }
+
+    .reset-button {
+        background: #e2e8f0;
+        color: #334155;
+    }
+
+    .summary-card {
+        background: white;
+        padding: 23px;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+        margin-bottom: 25px;
+        max-width: 300px;
+    }
+
+    .summary-card p {
+        color: #64748b;
+        font-size: 14px;
+        margin-bottom: 9px;
+    }
+
+    .summary-card h2 {
+        color: #2563eb;
+        font-size: 30px;
+    }
+
+    .panel {
+        background: white;
+        padding: 24px;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+        margin-bottom: 25px;
+    }
+
+    .panel h2 {
+        font-size: 19px;
+        margin-bottom: 18px;
+        color: #0f172a;
+    }
+
+    .filter-form {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .filter-form input,
+    .filter-form select {
+        padding: 11px 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        font-size: 14px;
+        min-width: 190px;
+        background: white;
+    }
+
+    .table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 850px;
+    }
+
+    th,
+    td {
+        padding: 14px 12px;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 13px;
+    }
+
+    th {
+        background: #f8fafc;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    td {
+        color: #334155;
+    }
+
+    .status {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .valid {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .revoked {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 35px 15px;
+        color: #64748b;
+    }
+
+    .note {
+        color: #64748b;
+        font-size: 13px;
+        margin-top: 15px;
+    }
+
+    @media (max-width: 750px) {
+        .page-layout {
+            display: block;
+        }
+
+        .sidebar {
+            width: 100%;
+        }
+
+        .main-content {
+            padding: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-layout">
+
+    <aside class="sidebar">
+        <div class="brand">SatyaChain</div>
+
+        <p>Organizer Menu</p>
+
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+
+        <a href="{% url 'organizer_participants' %}" class="active">
+            Manage Participants
+        </a>
+    </aside>
+
+    <main class="main-content">
+
+        <div class="page-header">
+            <div>
+                <h1>Manage Participants</h1>
+                <p class="subtitle">
+                    View certificate recipients from your events.
+                </p>
+            </div>
+
+            <a href="{% url 'dashboard' %}" class="back-button">
+                Back to Dashboard
+            </a>
+        </div>
+
+        <div class="summary-card">
+            <p>Unique Participants</p>
+            <h2>{{ total_participants }}</h2>
+        </div>
+
+        <section class="panel">
+            <h2>Search and Filter</h2>
+
+            <form method="GET" class="filter-form">
+
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search name or email"
+                    value="{{ search_query }}"
+                >
+
+                <select name="event">
+                    <option value="">All My Events</option>
+
+                    {% for event in my_events %}
+                        <option
+                            value="{{ event.id }}"
+                            {% if selected_event == event.id|stringformat:"s" %}selected{% endif %}
+                        >
+                            {{ event.title }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit" class="search-button">
+                    Apply Filters
+                </button>
+
+                <a href="{% url 'organizer_participants' %}" class="reset-button">
+                    Reset
+                </a>
+
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Participant Records ({{ total_recipient_records }})</h2>
+
+            {% if participants %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Participant Name</th>
+                                <th>Email</th>
+                                <th>Event</th>
+                                <th>Certificate ID</th>
+                                <th>Issued Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for participant in participants %}
+                                <tr>
+                                    <td>{{ participant.participant_name }}</td>
+                                    <td>{{ participant.participant_email }}</td>
+                                    <td>{{ participant.event }}</td>
+                                    <td>{{ participant.certificate_id }}</td>
+                                    <td>{{ participant.issued_at|date:"d M Y" }}</td>
+                                    <td>
+                                        {% if participant.is_valid %}
+                                            <span class="status valid">Valid</span>
+                                        {% else %}
+                                            <span class="status revoked">Revoked</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h3>No Participant Records Found</h3>
+                    <p>
+                        No certificate recipients match your current filters.
+                    </p>
+                </div>
+            {% endif %}
+
+            <p class="note">
+                Participant records are based on certificates issued
+                for events owned by your organizer account.
+            </p>
+        </section>
+
+    </main>
+</div>
+{% endblock %}
