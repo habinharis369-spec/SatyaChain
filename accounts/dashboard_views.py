@@ -19,6 +19,7 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.urls import reverse
 
+from django.db import transaction
 from django.db.models import Q, Count
 from django.utils import timezone
 import uuid
@@ -32,6 +33,7 @@ from .models import (
     Event,
     DigitalCertificate,
     CertificateTemplate,
+    OrganizerApprovalLog,
 )
 
 
@@ -87,6 +89,16 @@ def super_admin_dashboard(request):
 
     total_users = UserProfile.objects.count()
     pending_count = pending_organizers.count()
+
+    # Show the latest organizer approval decisions in a separate audit trail.
+    # select_related avoids extra database queries for each history row.
+    approval_history = (
+        OrganizerApprovalLog.objects.select_related(
+            "organizer",
+            "reviewed_by",
+        )
+        .order_by("-reviewed_at")[:20]
+    )
 
     # Institution-wide event and certificate statistics.
     total_events = Event.objects.count()
@@ -182,6 +194,7 @@ def super_admin_dashboard(request):
         "total_organizers": total_organizers,
         "total_users": total_users,
         "pending_count": pending_count,
+        "approval_history": approval_history,
 
         # Institution-wide statistics.
         "total_events": total_events,
@@ -217,25 +230,38 @@ def super_admin_dashboard(request):
 @require_POST
 def approve_organizer(request, profile_id):
     """
-    Approve a pending Event Organizer.
+    Approve a pending Event Organizer and record the decision in the audit log.
     """
 
-    if request.user.profile.role != "SUPER_ADMIN":
-        return redirect("dashboard")
+    try:
+        if request.user.profile.role != "SUPER_ADMIN":
+            return redirect("dashboard")
+    except UserProfile.DoesNotExist:
+        return redirect("home")
 
     organizer = get_object_or_404(
         UserProfile,
         id=profile_id,
         role="EVENT_ORGANIZER",
-        approval_status="PENDING"
+        approval_status="PENDING",
     )
 
-    organizer.approval_status = "APPROVED"
-    organizer.save(update_fields=["approval_status"])
+    with transaction.atomic():
+        organizer.approval_status = "APPROVED"
+        organizer.save(update_fields=["approval_status"])
+
+        OrganizerApprovalLog.objects.create(
+            organizer=organizer,
+            organizer_username=organizer.user.username,
+            reviewed_by=request.user,
+            reviewer_username=request.user.username,
+            decision="APPROVED",
+            reason="",
+        )
 
     messages.success(
         request,
-        f"Event Organizer '{organizer.user.username}' approved successfully."
+        f"Event Organizer '{organizer.user.username}' approved successfully.",
     )
 
     return redirect("super_admin_dashboard")
@@ -245,25 +271,47 @@ def approve_organizer(request, profile_id):
 @require_POST
 def reject_organizer(request, profile_id):
     """
-    Reject a pending Event Organizer.
+    Reject a pending Event Organizer and record the reason in the audit log.
     """
 
-    if request.user.profile.role != "SUPER_ADMIN":
-        return redirect("dashboard")
+    try:
+        if request.user.profile.role != "SUPER_ADMIN":
+            return redirect("dashboard")
+    except UserProfile.DoesNotExist:
+        return redirect("home")
 
     organizer = get_object_or_404(
         UserProfile,
         id=profile_id,
         role="EVENT_ORGANIZER",
-        approval_status="PENDING"
+        approval_status="PENDING",
     )
 
-    organizer.approval_status = "REJECTED"
-    organizer.save(update_fields=["approval_status"])
+    rejection_reason = request.POST.get("reason", "").strip()
+
+    if not rejection_reason:
+        messages.error(
+            request,
+            "Please provide a reason before rejecting an Event Organizer.",
+        )
+        return redirect("super_admin_dashboard")
+
+    with transaction.atomic():
+        organizer.approval_status = "REJECTED"
+        organizer.save(update_fields=["approval_status"])
+
+        OrganizerApprovalLog.objects.create(
+            organizer=organizer,
+            organizer_username=organizer.user.username,
+            reviewed_by=request.user,
+            reviewer_username=request.user.username,
+            decision="REJECTED",
+            reason=rejection_reason,
+        )
 
     messages.warning(
         request,
-        f"Event Organizer '{organizer.user.username}' rejected."
+        f"Event Organizer '{organizer.user.username}' rejected.",
     )
 
     return redirect("super_admin_dashboard")

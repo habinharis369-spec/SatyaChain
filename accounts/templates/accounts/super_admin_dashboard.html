@@ -404,6 +404,39 @@
             background: #b91c1c;
         }
 
+        .reason-input {
+            display: block;
+            width: 220px;
+            max-width: 100%;
+            min-height: 58px;
+            margin: 0 0 8px;
+            padding: 9px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font: inherit;
+            font-size: 12px;
+            resize: vertical;
+        }
+
+        .decision-approved,
+        .decision-rejected {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .decision-approved {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .decision-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
         .pending-status {
             display: inline-block;
             padding: 6px 10px;
@@ -697,6 +730,14 @@
                                           class="action-form">
                                         {% csrf_token %}
 
+                                        <textarea
+                                            name="reason"
+                                            class="reason-input"
+                                            rows="2"
+                                            placeholder="Enter reason for rejection"
+                                            aria-label="Reason for rejecting this organizer"
+                                            required></textarea>
+
                                         <button type="submit"
                                                 class="action-button reject-button">
                                             Reject
@@ -714,6 +755,55 @@
                                 </td>
                             </tr>
 
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Organizer approval audit history -->
+        <section class="activity-section" id="organizer-approval-history">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Organizer Approval History</h2>
+                    <p>Recent approval and rejection decisions made by Super Admins.</p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Organizer</th>
+                            <th>Decision</th>
+                            <th>Reviewed By</th>
+                            <th>Date and Time</th>
+                            <th>Rejection Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in approval_history %}
+                            <tr>
+                                <td>{{ log.organizer_username }}</td>
+                                <td>
+                                    {% if log.decision == "APPROVED" %}
+                                        <span class="decision-approved">Approved</span>
+                                    {% else %}
+                                        <span class="decision-rejected">Rejected</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ log.reviewer_username }}</td>
+                                <td>{{ log.reviewed_at|date:"d M Y, h:i A" }}</td>
+                                <td>{{ log.reason|default:"—" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="table-empty">
+                                    No organizer approval decisions have been recorded yet.
+                                </td>
+                            </tr>
                         {% endfor %}
                     </tbody>
                 </table>

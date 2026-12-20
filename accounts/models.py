@@ -230,3 +230,57 @@ class DigitalCertificate(models.Model):
 
     def __str__(self):
         return f"{self.participant_name} - {self.certificate_id}"
+
+
+class OrganizerApprovalLog(models.Model):
+
+    DECISION_CHOICES = [
+        ("APPROVED", "Approved"),
+        ("REJECTED", "Rejected"),
+    ]
+
+    organizer = models.ForeignKey(
+        UserProfile,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approval_logs",
+    )
+
+    organizer_username = models.CharField(
+        max_length=150,
+    )
+
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="organizer_approval_reviews",
+    )
+
+    reviewer_username = models.CharField(
+        max_length=150,
+    )
+
+    decision = models.CharField(
+        max_length=10,
+        choices=DECISION_CHOICES,
+    )
+
+    reason = models.TextField(
+        blank=True,
+    )
+
+    reviewed_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["-reviewed_at"]
+
+    def __str__(self):
+        return (
+            f"{self.organizer_username} - "
+            f"{self.get_decision_display()}"
+        )
