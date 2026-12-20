@@ -38,6 +38,13 @@ urlpatterns = [
         name="public_verifier_dashboard",
     ),
 
+    # Super Admin - User Management
+    path(
+        "dashboard/super-admin/manage-users/",
+        dashboard_views.manage_users,
+        name="manage_users",
+    ),
+
     # Event Organizer Approval
     path(
         "dashboard/super-admin/approve-organizer/<int:profile_id>/",

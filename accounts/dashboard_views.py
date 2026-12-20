@@ -2019,3 +2019,73 @@ def revoke_certificate(request, certificate_id):
         "certificate_details",
         certificate_id=certificate.certificate_id
     )
+
+# ==========================================================
+# SUPER ADMIN USER MANAGEMENT
+# ==========================================================
+
+
+@login_required
+def manage_users(request):
+    """
+    Display and filter registered SatyaChain platform users.
+    This first version is read-only; it does not modify accounts.
+    """
+
+    # Safely restrict this page to Super Admin users.
+    try:
+        if request.user.profile.role != "SUPER_ADMIN":
+            return redirect("dashboard")
+    except UserProfile.DoesNotExist:
+        return redirect("home")
+
+    users = (
+        UserProfile.objects.select_related("user")
+        .order_by("-created_at")
+    )
+
+    # Search by username or email address.
+    search_query = request.GET.get("search", "").strip()
+    if search_query:
+        users = users.filter(
+            Q(user__username__icontains=search_query)
+            | Q(user__email__icontains=search_query)
+        )
+
+    # Filter by platform role.
+    selected_role = request.GET.get("role", "").strip()
+    valid_roles = {value for value, label in UserProfile.ROLE_CHOICES}
+    if selected_role in valid_roles:
+        users = users.filter(role=selected_role)
+    else:
+        selected_role = ""
+
+    # Filter by organizer approval status.
+    selected_approval = request.GET.get("approval", "").strip()
+    valid_approval_statuses = {
+        value for value, label in UserProfile.APPROVAL_STATUS_CHOICES
+    }
+    if selected_approval in valid_approval_statuses:
+        users = users.filter(approval_status=selected_approval)
+    else:
+        selected_approval = ""
+
+    # Filter by active/inactive Django account status.
+    selected_account_status = request.GET.get("account_status", "").strip()
+    if selected_account_status == "active":
+        users = users.filter(user__is_active=True)
+    elif selected_account_status == "inactive":
+        users = users.filter(user__is_active=False)
+    else:
+        selected_account_status = ""
+
+    context = {
+        "users": users,
+        "search_query": search_query,
+        "selected_role": selected_role,
+        "selected_approval": selected_approval,
+        "selected_account_status": selected_account_status,
+        "total_users": UserProfile.objects.count(),
+    }
+
+    return render(request, "accounts/manage_users.html", context)

@@ -228,7 +228,7 @@
         .management-icon {
             width: 48px;
             height: 48px;
-            display: flex;
+                        display: flex;
             align-items: center;
             justify-content: center;
             border-radius: 12px;
@@ -437,7 +437,7 @@
 
         <a href="#dashboard" class="nav-link active">▦ Dashboard</a>
         <a href="#organizer-approval" class="nav-link">♙ Event Organizers</a>
-        <a href="#users" class="nav-link">♧ User Management</a>
+        <a href="{% url 'manage_users' %}" class="nav-link">♧ User Management</a>
         <a href="#credentials" class="nav-link">▤ Credential Oversight</a>
         <a href="#verification" class="nav-link">▧ Verification Monitoring</a>
 
@@ -458,8 +458,7 @@
                 <h1>Super Admin Dashboard</h1>
                 <p>Platform administration, governance and monitoring.</p>
             </div>
-
-            <div class="profile">
+                        <div class="profile">
                 👤 {{ request.user.username }}
             </div>
         </div>
@@ -538,7 +537,7 @@
                         the appropriate Super Admin, Event Organizer,
                         or Public Verifier role.
                     </p>
-                    <a href="#users" class="management-button">Manage Users</a>
+                    <a href="{% url 'manage_users' %}" class="management-button">Manage Users</a>
                 </div>
 
                 <div class="management-card" id="credentials">

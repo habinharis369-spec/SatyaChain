@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SatyaChain | User Management</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #0f172a;
+            color: white;
+            padding: 28px 18px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            padding: 0 12px;
+        }
+
+        .brand span {
+            color: #38bdf8;
+        }
+
+        .role-label {
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 0 12px;
+            margin-bottom: 35px;
+        }
+
+        .nav-title {
+            color: #64748b;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .nav-link {
+            display: block;
+            text-decoration: none;
+            color: #cbd5e1;
+            padding: 13px 14px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 30px;
+        }
+
+        .logout-button {
+            width: 100%;
+            padding: 13px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .logout-button:hover {
+            background: #b91c1c;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            font-size: 27px;
+            color: #0f172a;
+        }
+
+        .topbar p {
+            color: #64748b;
+            margin-top: 7px;
+            font-size: 14px;
+        }
+
+        .profile {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .welcome {
+            background: linear-gradient(135deg, #1d4ed8, #0f172a);
+            color: white;
+            padding: 28px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+
+        .welcome h2 {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: #dbeafe;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 23px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 25px;
+        }
+
+        .stat-card h3 {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .stat-number {
+            font-size: 30px;
+            font-weight: bold;
+            color: #1d4ed8;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 13px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+            margin-bottom: 25px;
+        }
+
+        .panel-heading {
+            margin-bottom: 20px;
+        }
+
+        .panel-heading h2 {
+            font-size: 20px;
+            color: #0f172a;
+        }
+
+        .panel-heading p {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 6px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            color: #1e293b;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .button {
+            display: inline-block;
+            border: none;
+            border-radius: 7px;
+            padding: 11px 18px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .primary-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .primary-button:hover {
+            background: #1d4ed8;
+        }
+
+        .secondary-button {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .secondary-button:hover {
+            background: #cbd5e1;
+        }
+                .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th,
+        td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        td {
+            color: #334155;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .role-badge,
+        .approval-badge,
+        .account-badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .role-admin {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        .role-organizer {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .role-verifier {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .approval-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .approval-approved {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .approval-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .account-active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .account-inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px 15px;
+            color: #64748b;
+        }
+
+        .result-count {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #2563eb;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .sidebar-bottom {
+                margin-top: 20px;
+            }
+
+            .main {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .topbar h1 {
+                font-size: 23px;
+            }
+
+            .welcome {
+                padding: 22px;
+            }
+
+            .panel {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="brand">Satya<span>Chain</span></div>
+
+        <div class="role-label">SUPER ADMIN PORTAL</div>
+
+        <div class="nav-title">Administration</div>
+
+        <a href="{% url 'dashboard' %}" class="nav-link">
+            ▦ Dashboard
+        </a>
+
+        <a href="{% url 'dashboard' %}#organizer-approval" class="nav-link">
+            ♙ Event Organizers
+        </a>
+
+        <a href="{% url 'manage_users' %}" class="nav-link active">
+            ♧ User Management
+        </a>
+
+        <div class="sidebar-bottom">
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="logout-button">
+                    Logout
+                </button>
+            </form>
+        </div>
+
+    </aside>
+
+    <!-- Main content -->
+    <main class="main">
+
+        <a href="{% url 'dashboard' %}" class="back-link">
+            ← Back to Super Admin Dashboard
+        </a>
+
+        <div class="topbar">
+
+            <div>
+                <h1>User Management</h1>
+                <p>View and monitor registered SatyaChain platform accounts.</p>
+            </div>
+
+            <div class="profile">
+                👤 {{ request.user.username }}
+            </div>
+
+        </div>
+
+        <section class="welcome">
+            <h2>Platform User Administration</h2>
+
+            <p>
+                View registered users, identify their assigned roles,
+                check organizer approval status, and monitor account activity.
+                Use the search and filters to find specific platform users.
+            </p>
+        </section>
+
+        <!-- Total users -->
+        <section class="stat-card">
+
+            <h3>TOTAL REGISTERED PLATFORM USERS</h3>
+
+            <div class="stat-number">
+                {{ total_users }}
+            </div>
+
+        </section>
+
+        <!-- Search and filters -->
+        <section class="panel">
+
+            <div class="panel-heading">
+                <h2>Search and Filter Users</h2>
+
+                <p>
+                    Search using username or email and apply the available filters.
+                </p>
+            </div>
+
+            <form method="GET" action="{% url 'manage_users' %}">
+
+                <div class="filter-grid">
+
+                    <div class="filter-group">
+                        <label for="search">Search Username or Email</label>
+
+                        <input
+                            type="text"
+                            id="search"
+                            name="search"
+                            placeholder="Enter username or email..."
+                            value="{{ search_query }}"
+                        >
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="role">Filter by Role</label>
+
+                        <select id="role" name="role">
+
+                            <option value="">All Roles</option>
+
+                            <option value="SUPER_ADMIN"
+                                {% if selected_role == "SUPER_ADMIN" %}selected{% endif %}>
+                                Super Admin
+                            </option>
+
+                            <option value="EVENT_ORGANIZER"
+                                {% if selected_role == "EVENT_ORGANIZER" %}selected{% endif %}>
+                                Event Organizer
+                            </option>
+
+                            <option value="PUBLIC_VERIFIER"
+                                {% if selected_role == "PUBLIC_VERIFIER" %}selected{% endif %}>
+                                Public Verifier
+                            </option>
+
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="approval">Organizer Approval Status</label>
+
+                        <select id="approval" name="approval">
+
+                            <option value="">All Approval Statuses</option>
+
+                            <option value="PENDING"
+                                {% if selected_approval == "PENDING" %}selected{% endif %}>
+                                Pending
+                            </option>
+
+                            <option value="APPROVED"
+                                {% if selected_approval == "APPROVED" %}selected{% endif %}>
+                                Approved
+                            </option>
+
+                            <option value="REJECTED"
+                                {% if selected_approval == "REJECTED" %}selected{% endif %}>
+                                Rejected
+                            </option>
+
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="account_status">Account Status</label>
+
+                        <select id="account_status" name="account_status">
+
+                            <option value="">All Account Statuses</option>
+
+                            <option value="active"
+                                {% if selected_account_status == "active" %}selected{% endif %}>
+                                Active
+                            </option>
+
+                            <option value="inactive"
+                                {% if selected_account_status == "inactive" %}selected{% endif %}>
+                                Inactive
+                            </option>
+
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="filter-actions">
+
+                    <button type="submit" class="button primary-button">
+                        Search Users
+                    </button>
+
+                    <a href="{% url 'manage_users' %}"
+                       class="button secondary-button">
+                        Reset Filters
+                    </a>
+
+                </div>
+
+            </form>
+
+        </section>
+                <!-- Registered users table -->
+        <section class="panel">
+
+            <div class="panel-heading">
+
+                <h2>Registered Platform Users</h2>
+
+                <p>
+                    Review user accounts, assigned roles and account statuses.
+                </p>
+
+            </div>
+
+            <div class="result-count">
+                Matching users: {{ users|length }}
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Platform Role</th>
+                            <th>Approval Status</th>
+                            <th>Account Status</th>
+                            <th>Registered On</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for profile in users %}
+
+                            <tr>
+
+                                <td class="user-name">
+                                    {{ profile.user.username }}
+                                </td>
+
+                                <td>
+                                    {{ profile.user.email|default:"Not provided" }}
+                                </td>
+
+                                <td>
+
+                                    {% if profile.role == "SUPER_ADMIN" %}
+
+                                        <span class="role-badge role-admin">
+                                            Super Admin
+                                        </span>
+
+                                    {% elif profile.role == "EVENT_ORGANIZER" %}
+
+                                        <span class="role-badge role-organizer">
+                                            Event Organizer
+                                        </span>
+
+                                    {% elif profile.role == "PUBLIC_VERIFIER" %}
+
+                                        <span class="role-badge role-verifier">
+                                            Public Verifier
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="role-badge">
+                                            {{ profile.get_role_display }}
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if profile.approval_status == "PENDING" %}
+
+                                        <span class="approval-badge approval-pending">
+                                            Pending
+                                        </span>
+
+                                    {% elif profile.approval_status == "APPROVED" %}
+
+                                        <span class="approval-badge approval-approved">
+                                            Approved
+                                        </span>
+
+                                    {% elif profile.approval_status == "REJECTED" %}
+
+                                        <span class="approval-badge approval-rejected">
+                                            Rejected
+                                        </span>
+
+                                    {% else %}
+
+                                        {{ profile.get_approval_status_display }}
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if profile.user.is_active %}
+
+                                        <span class="account-badge account-active">
+                                            Active
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="account-badge account-inactive">
+                                            Inactive
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+                                    {{ profile.created_at|date:"d M Y, h:i A" }}
+                                </td>
+
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+                                <td colspan="6" class="empty-state">
+
+                                    <h3>No Users Found</h3>
+
+                                    <p>
+                                        No registered users match your search or filters.
+                                    </p>
+
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            © 2026 SatyaChain | Tamper-Proof Digital Credential Platform
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>
