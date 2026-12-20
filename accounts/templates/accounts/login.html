@@ -158,13 +158,22 @@
             margin-top: 25px;
             color: #64748b;
             font-size: 13px;
-            line-height: 1.6;
+            line-height: 1.8;
         }
 
         .footer a {
             color: #2563eb;
             text-decoration: none;
             font-weight: 600;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        .register-link {
+            display: inline-block;
+            margin-bottom: 12px;
         }
 
         @media (max-width: 480px) {
@@ -254,9 +263,25 @@
             </button>
         </form>
 
+        <!-- Registration Link -->
         <div class="footer">
-            Secure access for authorized users.<br>
+
+            Don't have an Event Organizer account?
+
+            <br>
+
+            <a href="{% url 'register' %}" class="register-link">
+                Register here
+            </a>
+
+            <br>
+
+            Secure access for authorized users.
+
+            <br>
+
             <a href="/">Back to Home</a>
+
         </div>
 
     </div>
