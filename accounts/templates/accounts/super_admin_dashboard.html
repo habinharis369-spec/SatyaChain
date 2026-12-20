@@ -273,6 +273,68 @@
             margin-bottom: 30px;
         }
 
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .analytics-card {
+            background: white;
+            padding: 22px;
+            border-radius: 13px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+        }
+
+        .analytics-card h3 {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .analytics-card .number {
+            color: #1d4ed8;
+            font-size: 27px;
+            font-weight: 700;
+        }
+
+        .analytics-card small {
+            display: block;
+            color: #94a3b8;
+            margin-top: 7px;
+        }
+
+        .analytics-note {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            padding: 14px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .table-empty {
+            text-align: center;
+            color: #94a3b8;
+            padding: 22px;
+        }
+
+        @media (max-width: 1100px) {
+            .analytics-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 500px) {
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .table-wrapper {
             overflow-x: auto;
         }
@@ -478,7 +540,7 @@
             {% endfor %}
         {% endif %}
 
-        <!-- Statistics -->
+        <!-- Institution-wide analytics -->
         <section class="stats">
 
             <div class="stat-card">
@@ -500,9 +562,31 @@
             </div>
 
             <div class="stat-card">
-                <h3>VERIFICATIONS</h3>
-                <div class="number">0</div>
-                <small>Verification records</small>
+                <h3>TOTAL EVENTS</h3>
+                <div class="number">{{ total_events }}</div>
+                <small>Events registered on SatyaChain</small>
+            </div>
+
+        </section>
+
+        <section class="analytics-grid" aria-label="Certificate analytics">
+
+            <div class="analytics-card">
+                <h3>TOTAL CERTIFICATES</h3>
+                <div class="number">{{ total_certificates }}</div>
+                <small>Certificates issued</small>
+            </div>
+
+            <div class="analytics-card">
+                <h3>VALID CERTIFICATES</h3>
+                <div class="number">{{ valid_certificates }}</div>
+                <small>Currently marked valid</small>
+            </div>
+
+            <div class="analytics-card">
+                <h3>INVALID / REVOKED</h3>
+                <div class="number">{{ invalid_certificates }}</div>
+                <small>Currently marked invalid</small>
             </div>
 
         </section>
@@ -637,13 +721,58 @@
 
         </section>
 
-        <!-- Recent Activity -->
+        <!-- Credential oversight -->
+        <section class="activity-section" id="credentials">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Credential Oversight</h2>
+                    <p>Certificate issuance and event-level performance.</p>
+                </div>
+            </div>
+
+            <div class="analytics-note">
+                These figures are based on the certificates currently stored in
+                SatyaChain. Invalid certificates include records whose
+                <strong>is_valid</strong> field is false.
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Organizer</th>
+                            <th>Certificates Issued</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in top_events %}
+                            <tr>
+                                <td>{{ event.event_name }}</td>
+                                <td>{{ event.organizer.username }}</td>
+                                <td>{{ event.certificate_count }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="table-empty">
+                                    No event records are available yet.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Monthly certificate issuance -->
         <section class="activity-section">
 
             <div class="section-heading">
                 <div>
-                    <h2>Recent Platform Activity</h2>
-                    <p>Recent administrative and credential activities.</p>
+                    <h2>Monthly Certificate Issuance</h2>
+                    <p>Certificate totals for the latest six calendar months.</p>
                 </div>
             </div>
 
@@ -651,20 +780,143 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Activity</th>
-                            <th>Module</th>
+                            <th>Month</th>
+                            <th>Certificates Issued</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in monthly_certificate_data %}
+                            <tr>
+                                <td>{{ item.label }}</td>
+                                <td>{{ item.count }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="2" class="table-empty">
+                                    Monthly issuance data is not available.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Recent events -->
+        <section class="activity-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Recent Events</h2>
+                    <p>The five most recently created events.</p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Organizer</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in recent_events %}
+                            <tr>
+                                <td>{{ event.event_name }}</td>
+                                <td>{{ event.organizer.username }}</td>
+                                <td>{{ event.created_at|date:"d M Y, h:i A" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="table-empty">
+                                    No recent events are available.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Recent certificates -->
+        <section class="activity-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Recent Certificates</h2>
+                    <p>The five most recently issued certificates.</p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Participant</th>
+                            <th>Event</th>
+                            <th>Issued</th>
                             <th>Status</th>
                         </tr>
                     </thead>
-
                     <tbody>
-                        <tr>
-                            <td colspan="3" style="text-align:center; color:#94a3b8;">
-                                No platform activity records are available yet.
-                            </td>
-                        </tr>
+                        {% for certificate in recent_certificates %}
+                            <tr>
+                                <td>{{ certificate.participant_name }}</td>
+                                <td>{{ certificate.event.event_name }}</td>
+                                <td>{{ certificate.issued_at|date:"d M Y, h:i A" }}</td>
+                                <td>
+                                    {% if certificate.is_valid %}
+                                        <span class="status">Valid</span>
+                                    {% else %}
+                                        <span class="pending-status">Invalid / Revoked</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="table-empty">
+                                    No certificate records are available yet.
+                                </td>
+                            </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
+            </div>
+
+        </section>
+
+        <!-- Verification monitoring -->
+        <section class="activity-section" id="verification">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Verification Monitoring</h2>
+                    <p>Current certificate integrity and verification capability.</p>
+                </div>
+            </div>
+
+            <div class="analytics-note">
+                QR verification and certificate integrity checking are available.
+                This project version does not yet store individual verification
+                scan records, so a real scan count or verification history
+                cannot be displayed here.
+            </div>
+
+            <div class="analytics-grid">
+                <div class="analytics-card">
+                    <h3>VALID CERTIFICATES</h3>
+                    <div class="number">{{ valid_certificates }}</div>
+                    <small>Marked valid in the database</small>
+                </div>
+                <div class="analytics-card">
+                    <h3>INVALID CERTIFICATES</h3>
+                    <div class="number">{{ invalid_certificates }}</div>
+                    <small>Marked invalid in the database</small>
+                </div>
             </div>
 
         </section>

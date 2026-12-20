@@ -7,6 +7,8 @@ from django.utils.dateparse import parse_date
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 
+from datetime import datetime
+
 import io
 import qrcode
 
@@ -17,7 +19,7 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.urls import reverse
 
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.utils import timezone
 import uuid
 
@@ -59,32 +61,155 @@ def dashboard_view(request):
 @login_required
 def super_admin_dashboard(request):
     """
-    Super Admin dashboard with pending organizer requests.
+    Super Admin dashboard with organizer approvals and platform analytics.
     """
 
-    if request.user.profile.role != "SUPER_ADMIN":
-        return redirect("dashboard")
+    # Safely restrict this page to Super Admin users.
+    try:
+        if request.user.profile.role != "SUPER_ADMIN":
+            return redirect("dashboard")
+    except UserProfile.DoesNotExist:
+        return redirect("home")
 
-    pending_organizers = UserProfile.objects.filter(
-        role="EVENT_ORGANIZER",
-        approval_status="PENDING"
-    ).select_related("user").order_by("-created_at")
+    # Organizer approval information.
+    pending_organizers = (
+        UserProfile.objects.filter(
+            role="EVENT_ORGANIZER",
+            approval_status="PENDING",
+        )
+        .select_related("user")
+        .order_by("-created_at")
+    )
 
     total_organizers = UserProfile.objects.filter(
         role="EVENT_ORGANIZER"
     ).count()
 
     total_users = UserProfile.objects.count()
+    pending_count = pending_organizers.count()
+
+    # Institution-wide event and certificate statistics.
+    total_events = Event.objects.count()
+    total_certificates = DigitalCertificate.objects.count()
+
+    valid_certificates = DigitalCertificate.objects.filter(
+        is_valid=True
+    ).count()
+
+    # The current model stores validity as a Boolean. A False value means
+    # invalid/revoked; it does not provide a separate verification-scan log.
+    invalid_certificates = DigitalCertificate.objects.filter(
+        is_valid=False
+    ).count()
+
+    # Recent platform activity.
+    recent_events = (
+        Event.objects.select_related("organizer")
+        .order_by("-created_at")[:5]
+    )
+
+    recent_certificates = (
+        DigitalCertificate.objects.select_related("event", "event__organizer")
+        .order_by("-issued_at")[:5]
+    )
+
+    # Events with the highest number of issued certificates.
+    top_events = (
+        Event.objects.annotate(
+            certificate_count=Count("certificates")
+        )
+        .order_by("-certificate_count", "event_name")[:5]
+    )
+
+    # Certificate issuance totals for the latest six calendar months,
+    # including the current month.
+    today = timezone.localdate()
+    current_month_start = today.replace(day=1)
+
+    monthly_certificate_labels = []
+    monthly_certificate_counts = []
+
+    for month_offset in range(5, -1, -1):
+        month_index = (
+            current_month_start.year * 12
+            + current_month_start.month - 1
+            - month_offset
+        )
+        year = month_index // 12
+        month = month_index % 12 + 1
+
+        month_start = today.replace(
+            year=year,
+            month=month,
+            day=1,
+        )
+
+        if month == 12:
+            next_month_start = month_start.replace(
+                year=year + 1,
+                month=1,
+                day=1,
+            )
+        else:
+            next_month_start = month_start.replace(
+                month=month + 1,
+                day=1,
+            )
+
+        # Use timezone-aware datetime boundaries instead of the __date
+        # lookup. This avoids the MySQL timezone-conversion issue found
+        # during testing, while keeping each month in the active timezone.
+        month_start_datetime = timezone.make_aware(
+            datetime.combine(month_start, datetime.min.time())
+        )
+        next_month_start_datetime = timezone.make_aware(
+            datetime.combine(next_month_start, datetime.min.time())
+        )
+
+        monthly_count = DigitalCertificate.objects.filter(
+            issued_at__gte=month_start_datetime,
+            issued_at__lt=next_month_start_datetime,
+        ).count()
+
+        monthly_certificate_labels.append(
+            month_start.strftime("%b %Y")
+        )
+        monthly_certificate_counts.append(monthly_count)
+
+    context = {
+        # Existing organizer approval and dashboard values.
+        "pending_organizers": pending_organizers,
+        "total_organizers": total_organizers,
+        "total_users": total_users,
+        "pending_count": pending_count,
+
+        # Institution-wide statistics.
+        "total_events": total_events,
+        "total_certificates": total_certificates,
+        "valid_certificates": valid_certificates,
+        "invalid_certificates": invalid_certificates,
+
+        # Recent activity and event performance.
+        "recent_events": recent_events,
+        "recent_certificates": recent_certificates,
+        "top_events": top_events,
+
+        # Monthly chart data.
+        "monthly_certificate_labels": monthly_certificate_labels,
+        "monthly_certificate_counts": monthly_certificate_counts,
+        "monthly_certificate_data": [
+            {"label": label, "count": count}
+            for label, count in zip(
+                monthly_certificate_labels,
+                monthly_certificate_counts,
+            )
+        ],
+    }
 
     return render(
         request,
         "accounts/super_admin_dashboard.html",
-        {
-            "pending_organizers": pending_organizers,
-            "total_organizers": total_organizers,
-            "total_users": total_users,
-            "pending_count": pending_organizers.count(),
-        }
+        context,
     )
 
 
