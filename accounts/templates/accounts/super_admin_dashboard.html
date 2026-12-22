@@ -404,6 +404,22 @@
             background: #b91c1c;
         }
 
+        .details-link {
+            display: inline-block;
+            margin: 0 8px 8px 0;
+            padding: 9px 13px;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .details-link:hover {
+            background: #1d4ed8;
+        }
+
         .reason-input {
             display: block;
             width: 220px;
@@ -713,6 +729,10 @@
                                     <span class="pending-status">Pending Approval</span>
                                 </td>
                                 <td>
+                                    <a href="{% url 'organizer_review_details' organizer.id %}"
+                                       class="details-link">
+                                        View Details
+                                    </a>
 
                                     <form method="POST"
                                           action="{% url 'approve_organizer' organizer.id %}"

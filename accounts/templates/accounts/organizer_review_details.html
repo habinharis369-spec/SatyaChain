@@ -1,0 +1,530 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SatyaChain | Organizer Review Details</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            flex-shrink: 0;
+            background: #0f172a;
+            color: white;
+            padding: 28px 18px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            padding: 0 12px;
+        }
+
+        .brand span {
+            color: #38bdf8;
+        }
+
+        .role-label {
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 0 12px;
+            margin-bottom: 35px;
+        }
+
+        .nav-title {
+            color: #64748b;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .nav-link {
+            display: block;
+            text-decoration: none;
+            color: #cbd5e1;
+            padding: 13px 14px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .nav-link.active,
+        .nav-link:hover {
+            background: #2563eb;
+            color: white;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 30px;
+        }
+
+        .logout-form {
+            margin: 0;
+        }
+
+        .logout-button {
+            width: 100%;
+            padding: 13px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .logout-button:hover {
+            background: #b91c1c;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            color: #0f172a;
+            font-size: 27px;
+        }
+
+        .topbar p {
+            color: #64748b;
+            margin-top: 7px;
+            font-size: 14px;
+        }
+
+        .profile {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .welcome {
+            background: linear-gradient(135deg, #1d4ed8, #0f172a);
+            color: white;
+            padding: 27px 30px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+        }
+
+        .welcome h2 {
+            font-size: 23px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: #dbeafe;
+            line-height: 1.7;
+        }
+
+        .message {
+            padding: 13px 16px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            background: #dcfce7;
+            color: #166534;
+            font-size: 14px;
+        }
+
+        .details-card {
+            background: white;
+            padding: 28px;
+            border-radius: 13px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+            margin-bottom: 25px;
+        }
+
+        .section-heading {
+            margin-bottom: 22px;
+        }
+
+        .section-heading h2 {
+            color: #0f172a;
+            font-size: 20px;
+        }
+
+        .section-heading p {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 6px;
+            line-height: 1.6;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .detail-item {
+            padding: 17px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 9px;
+            min-width: 0;
+        }
+
+        .detail-label {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            color: #0f172a;
+            font-size: 15px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .pending-status,
+        .approved-status,
+        .rejected-status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .pending-status {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .approved-status {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .rejected-status {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .info-note {
+            margin-top: 20px;
+            padding: 14px 16px;
+            border: 1px solid #bfdbfe;
+            background: #eff6ff;
+            color: #1e40af;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .actions-card {
+            background: white;
+            padding: 25px 28px;
+            border-radius: 13px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+        }
+
+        .actions-card h2 {
+            color: #0f172a;
+            font-size: 19px;
+            margin-bottom: 9px;
+        }
+
+        .actions-card p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+
+        .action-form {
+            display: inline-block;
+            margin: 0 10px 10px 0;
+        }
+
+        .action-button {
+            border: none;
+            border-radius: 7px;
+            padding: 11px 17px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .approve-button {
+            background: #16a34a;
+        }
+
+        .approve-button:hover {
+            background: #15803d;
+        }
+
+        .reject-button {
+            background: #dc2626;
+        }
+
+        .reject-button:hover {
+            background: #b91c1c;
+        }
+
+        .reason-input {
+            display: block;
+            width: 320px;
+            max-width: 100%;
+            min-height: 75px;
+            margin-bottom: 9px;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font: inherit;
+            font-size: 13px;
+            resize: vertical;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #2563eb;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 25px 10px 10px;
+        }
+
+        @media (max-width: 800px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .sidebar-bottom {
+                margin-top: 20px;
+            }
+
+            .main {
+                padding: 20px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome,
+            .details-card,
+            .actions-card {
+                padding: 21px;
+            }
+
+            .topbar h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="brand">Satya<span>Chain</span></div>
+        <div class="role-label">SUPER ADMIN PORTAL</div>
+
+        <div class="nav-title">Administration</div>
+        <a href="{% url 'super_admin_dashboard' %}" class="nav-link">▦ Dashboard</a>
+        <a href="{% url 'super_admin_dashboard' %}#organizer-approval"
+           class="nav-link active">♙ Event Organizers</a>
+        <a href="{% url 'manage_users' %}" class="nav-link">♧ User Management</a>
+
+        <div class="sidebar-bottom">
+            <form method="POST" action="{% url 'logout' %}" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="logout-button">Logout</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <div>
+                <h1>Organizer Review Details</h1>
+                <p>Review the registration information before making a decision.</p>
+            </div>
+            <div class="profile">👤 {{ request.user.username }}</div>
+        </div>
+
+        <section class="welcome">
+            <h2>Event Organizer Registration</h2>
+            <p>
+                Check the information submitted by this account.
+                Approval and rejection decisions are recorded in the organizer
+                approval history.
+            </p>
+        </section>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <section class="details-card">
+            <div class="section-heading">
+                <h2>Registration Information</h2>
+                <p>These are the registration fields currently collected by SatyaChain.</p>
+            </div>
+
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Username</span>
+                    <div class="detail-value">{{ organizer_user.username }}</div>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Email Address</span>
+                    <div class="detail-value">{{ organizer_user.email|default:"Not provided" }}</div>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Account Role</span>
+                    <div class="detail-value">{{ organizer_profile.get_role_display }}</div>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Approval Status</span>
+                    <div class="detail-value">
+                        {% if organizer_profile.approval_status == "PENDING" %}
+                            <span class="pending-status">Pending Approval</span>
+                        {% elif organizer_profile.approval_status == "APPROVED" %}
+                            <span class="approved-status">Approved</span>
+                        {% else %}
+                            <span class="rejected-status">Rejected</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Registration Date</span>
+                    <div class="detail-value">
+                        {{ registration_date|date:"d M Y, h:i A" }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-note">
+                For account security, passwords are never displayed on this page.
+                The current registration form collects username and email only;
+                it does not currently collect institution name, phone number,
+                or address.
+            </div>
+        </section>
+
+        {% if organizer_profile.approval_status == "PENDING" %}
+            <section class="actions-card">
+                <h2>Review Decision</h2>
+                <p>
+                    Approve this organizer to grant access, or reject the request
+                    with a reason. Your decision will be recorded in the audit history.
+                </p>
+
+                <form method="POST"
+                      action="{% url 'approve_organizer' organizer_profile.id %}"
+                      class="action-form">
+                    {% csrf_token %}
+                    <button type="submit" class="action-button approve-button">
+                        Approve Organizer
+                    </button>
+                </form>
+
+                <form method="POST"
+                      action="{% url 'reject_organizer' organizer_profile.id %}"
+                      class="action-form">
+                    {% csrf_token %}
+                    <textarea
+                        name="reason"
+                        class="reason-input"
+                        rows="3"
+                        placeholder="Enter reason for rejection"
+                        aria-label="Reason for rejecting this organizer"
+                        required></textarea>
+                    <button type="submit" class="action-button reject-button">
+                        Reject Organizer
+                    </button>
+                </form>
+            </section>
+        {% else %}
+            <section class="actions-card">
+                <h2>Review Already Completed</h2>
+                <p>
+                    This organizer is no longer awaiting approval. No further
+                    approval or rejection action is available here.
+                </p>
+            </section>
+        {% endif %}
+
+        <a href="{% url 'super_admin_dashboard' %}#organizer-approval"
+           class="back-link">← Back to Super Admin Dashboard</a>
+
+        <footer class="footer">
+            © 2026 SatyaChain | Tamper-Proof Digital Credential Platform
+        </footer>
+    </main>
+</div>
+</body>
+</html>

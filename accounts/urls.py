@@ -1,3 +1,4 @@
+
 from django.urls import path
 from . import views
 from . import dashboard_views
@@ -42,6 +43,13 @@ urlpatterns = [
         "dashboard/super-admin/manage-users/",
         dashboard_views.manage_users,
         name="manage_users",
+    ),
+
+    # Super Admin - Organizer Review Details
+    path(
+        "dashboard/super-admin/organizer/<int:profile_id>/details/",
+        dashboard_views.organizer_review_details,
+        name="organizer_review_details",
     ),
 
     # Event Organizer Approval

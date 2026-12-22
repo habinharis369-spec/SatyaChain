@@ -227,6 +227,46 @@ def super_admin_dashboard(request):
 
 
 @login_required
+def organizer_review_details(request, profile_id):
+    """
+    Display the stored registration details of an Event Organizer.
+    Only Super Admin users may access this page.
+    """
+
+    try:
+        if request.user.profile.role != "SUPER_ADMIN":
+            messages.error(
+                request,
+                "You are not authorized to view this page."
+            )
+            return redirect("dashboard")
+
+    except UserProfile.DoesNotExist:
+        return redirect("home")
+
+    organizer = get_object_or_404(
+        UserProfile.objects.select_related("user"),
+        id=profile_id,
+        role="EVENT_ORGANIZER",
+    )
+
+    context = {
+        # Keep the original variable and provide the names used by
+        # organizer_review_details.html.
+        "organizer": organizer,
+        "organizer_profile": organizer,
+        "organizer_user": organizer.user,
+        "registration_date": organizer.created_at,
+    }
+
+    return render(
+        request,
+        "accounts/organizer_review_details.html",
+        context,
+    )
+
+
+@login_required
 @require_POST
 def approve_organizer(request, profile_id):
     """
