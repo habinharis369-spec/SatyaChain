@@ -185,10 +185,19 @@ USE_TZ = True
 
 
 # =========================================================
-# Static files
+# Static files configuration
+# React production assets and Django static files
 # =========================================================
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+
+# Directory where Vite generates the React production build
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+]
+
+# Destination used by python manage.py collectstatic
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # =========================================================
