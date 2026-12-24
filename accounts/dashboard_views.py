@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError
 from datetime import datetime
 
 import io
+import json
 import qrcode
 
 from openpyxl import Workbook, load_workbook
@@ -946,343 +947,207 @@ def issue_certificate(request):
         }
     )
 
-@login_required
-def download_certificate(request, certificate_id):
-    """
-    Generate and download a PDF certificate with a QR code.
-    Uses the organizer's saved default certificate template.
-    Only the approved Event Organizer who owns the event can download it.
-    """
+def _draw_certificate_pdf(certificate, template):
+    """Render an individual or bulk certificate using one shared layout."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
 
-    if request.user.profile.role != "EVENT_ORGANIZER":
-        return redirect("dashboard")
+    page_width, page_height = landscape(A4)
+    pdf_buffer = io.BytesIO()
+    pdf = canvas.Canvas(pdf_buffer, pagesize=(page_width, page_height))
+    margin = 28
 
-    if request.user.profile.approval_status != "APPROVED":
-        messages.error(
-            request,
-            "Your Event Organizer account is not approved yet."
-        )
-        return redirect("dashboard")
+    layout = template.layout_config if template and isinstance(template.layout_config, dict) else {}
+    defaults = {
+        "heading": {"x": 50, "y": 76, "font_size": 28, "width": 90},
+        "participant": {"x": 50, "y": 48, "font_size": 30, "width": 80},
+        "description": {"x": 50, "y": 39, "font_size": 14, "width": 80},
+        "event_name": {"x": 50, "y": 32, "font_size": 20, "width": 80},
+        "event_date": {"x": 50, "y": 26, "font_size": 12, "width": 70},
+        "venue": {"x": 50, "y": 22, "font_size": 12, "width": 70},
+        "signature": {"x": 82, "y": 12, "width": 15},
+        "qr": {"x": 92, "y": 5, "size": 62},
+    }
 
-    certificate = get_object_or_404(
-        DigitalCertificate,
-        certificate_id=certificate_id,
-        event__organizer=request.user
-    )
+    def number(section, key, low, high):
+        value = layout.get(section, {}).get(key, defaults[section][key])
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            value = defaults[section][key]
+        return max(low, min(high, value))
 
-    # Check certificate validity and integrity.
-    if not certificate.is_valid or not certificate.verify_integrity():
-        messages.error(
-            request,
-            "This certificate is invalid or its integrity check failed."
-        )
-        return redirect("issue_certificate")
+    def point(section, key, page_extent, low=0, high=100):
+        return page_extent * number(section, key, low, high) / 100
 
-    # Retrieve the organizer's default certificate template.
-    template = CertificateTemplate.objects.filter(
-        organizer=request.user,
-        is_default=True
-    ).first()
+    def draw_text(section, value, font, color, min_size=6, max_size=72):
+        x = point(section, "x", page_width)
+        y = point(section, "y", page_height)
+        size = number(section, "font_size", min_size, max_size)
+        width = page_width * number(section, "width", 10, 100) / 100
+        value = str(value or "")
+        # Fit long text to the configured width without changing its content.
+        while size > min_size and stringWidth(value, font, size) > width:
+            size -= 0.5
+        pdf.setFont(font, size)
+        pdf.setFillColorRGB(*color)
+        pdf.drawCentredString(x, y, value)
 
-    # Build public verification URL using the configured public base URL.
+    # Background or fallback double border.
+    background_ok = False
+    if template and template.background_image:
+        try:
+            pdf.drawImage(ImageReader(template.background_image.path), 0, 0,
+                          width=page_width, height=page_height,
+                          preserveAspectRatio=False, mask="auto")
+            background_ok = True
+        except (OSError, ValueError, TypeError):
+            background_ok = False
+    if not background_ok:
+        pdf.setLineWidth(3)
+        pdf.setStrokeColorRGB(0.08, 0.20, 0.38)
+        pdf.rect(margin, margin, page_width - 2 * margin, page_height - 2 * margin)
+        pdf.setLineWidth(1)
+        pdf.setStrokeColorRGB(0.35, 0.55, 0.78)
+        pdf.rect(margin + 8, margin + 8,
+                 page_width - 2 * (margin + 8), page_height - 2 * (margin + 8))
+
+    raw_color = template.text_color if template and template.text_color else "#1B2A4A"
+    try:
+        color_hex = raw_color.lstrip("#")
+        if len(color_hex) != 6:
+            raise ValueError
+        text_rgb = tuple(int(color_hex[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    except (ValueError, TypeError):
+        text_rgb = (0.08, 0.20, 0.38)
+    dark_rgb = (0.25, 0.25, 0.25)
+
+    # Logo remains centered near the top of the certificate.
+    if template and template.logo_image:
+        try:
+            pdf.drawImage(ImageReader(template.logo_image.path), page_width / 2 - 35,
+                          page_height - 95, width=70, height=50,
+                          preserveAspectRatio=True, mask="auto", anchor="c")
+        except (OSError, ValueError, TypeError):
+            pass
+
+    heading = template.certificate_heading if template and template.certificate_heading else "CERTIFICATE OF ACHIEVEMENT"
+    draw_text("heading", heading, "Helvetica-Bold", text_rgb, 10, 48)
+
+    draw_text("participant", certificate.participant_name, "Helvetica-Bold", text_rgb, 6, 72)
+    draw_text("description", "For successfully participating in", "Helvetica", dark_rgb, 6, 48)
+    draw_text("event_name", certificate.event.event_name, "Helvetica-Bold", text_rgb, 6, 60)
+    draw_text("event_date", f"Event Date: {certificate.event.event_date}", "Helvetica", dark_rgb, 6, 36)
+    draw_text("venue", f"Venue: {certificate.event.venue}", "Helvetica", dark_rgb, 6, 36)
+
+    # Optional organizer signature: image, manual line, or none.
+    signature_mode = getattr(template, "signature_mode", "NONE") if template else "NONE"
+    if signature_mode == "IMAGE" and template and template.signature_image:
+        try:
+            sx = point("signature", "x", page_width)
+            sy = point("signature", "y", page_height)
+            sw = page_width * number("signature", "width", 5, 40) / 100
+            sh = sw * 0.38
+            pdf.drawImage(ImageReader(template.signature_image.path), sx - sw / 2, sy,
+                          width=sw, height=sh, preserveAspectRatio=True, mask="auto", anchor="c")
+        except (OSError, ValueError, TypeError):
+            pass
+    elif signature_mode == "MANUAL":
+        sx = point("signature", "x", page_width)
+        sy = point("signature", "y", page_height)
+        sw = page_width * number("signature", "width", 5, 40) / 100
+        pdf.setStrokeColorRGB(*text_rgb)
+        pdf.setLineWidth(1)
+        pdf.line(sx - sw / 2, sy + 8, sx + sw / 2, sy + 8)
+        pdf.setFillColorRGB(*dark_rgb)
+        pdf.setFont("Helvetica", 8)
+        pdf.drawCentredString(sx, sy - 4, "Authorized Signature")
+
+    # QR image always points to the public verification endpoint.
     base_url = settings.SATYACHAIN_BASE_URL.rstrip("/")
-    verification_path = reverse(
-        "verify_certificate",
-        args=[certificate.certificate_id]
-    )
+    verification_path = reverse("verify_certificate", args=[certificate.certificate_id])
     verification_url = f"{base_url}{verification_path}"
-
-    # Generate QR code.
-    qr = qrcode.QRCode(
-        version=1,
-        error_correction=qrcode.constants.ERROR_CORRECT_H,
-        box_size=8,
-        border=3,
-    )
-
+    qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_H,
+                       box_size=8, border=3)
     qr.add_data(verification_url)
     qr.make(fit=True)
-
-    qr_image = qr.make_image(
-        fill_color="black",
-        back_color="white"
-    )
-
+    qr_image = qr.make_image(fill_color="black", back_color="white")
     qr_buffer = io.BytesIO()
     qr_image.save(qr_buffer, format="PNG")
     qr_buffer.seek(0)
 
-    # Generate PDF in memory.
-    pdf_buffer = io.BytesIO()
+    qr_size = number("qr", "size", 30, 120)
+    qr_position = template.qr_position if template and template.qr_position else "BOTTOM_RIGHT"
 
-    page_width, page_height = landscape(A4)
-
-    pdf = canvas.Canvas(
-        pdf_buffer,
-        pagesize=(page_width, page_height)
+    # Older saved templates only stored QR size and side. Keep their original
+    # left/right placement unless custom x/y coordinates were saved.
+    legacy_x = 8 if qr_position == "BOTTOM_LEFT" else 92
+    qr_x_center = (
+        point("qr", "x", page_width, 0, 100)
+        if "x" in layout.get("qr", {})
+        else page_width * legacy_x / 100
+    )
+    requested_qr_y = (
+        point("qr", "y", page_height, 0, 100)
+        if "y" in layout.get("qr", {})
+        else margin + 50
     )
 
-    margin = 28
-
-    # --------------------------------------------------
-    # BACKGROUND TEMPLATE
-    # --------------------------------------------------
-
-    if template and template.background_image:
-        try:
-            background = ImageReader(
-                template.background_image.path
-            )
-
-            pdf.drawImage(
-                background,
-                0,
-                0,
-                width=page_width,
-                height=page_height,
-                preserveAspectRatio=False,
-                mask="auto",
-            )
-
-        except Exception:
-            pdf.setLineWidth(3)
-            pdf.setStrokeColorRGB(0.08, 0.20, 0.38)
-
-            pdf.rect(
-                margin,
-                margin,
-                page_width - (2 * margin),
-                page_height - (2 * margin),
-            )
-
-            pdf.setLineWidth(1)
-            pdf.setStrokeColorRGB(0.35, 0.55, 0.78)
-
-            pdf.rect(
-                margin + 8,
-                margin + 8,
-                page_width - (2 * (margin + 8)),
-                page_height - (2 * (margin + 8)),
-            )
-
-    else:
-        pdf.setLineWidth(3)
-        pdf.setStrokeColorRGB(0.08, 0.20, 0.38)
-
-        pdf.rect(
-            margin,
-            margin,
-            page_width - (2 * margin),
-            page_height - (2 * margin),
-        )
-
-        pdf.setLineWidth(1)
-        pdf.setStrokeColorRGB(0.35, 0.55, 0.78)
-
-        pdf.rect(
-            margin + 8,
-            margin + 8,
-            page_width - (2 * (margin + 8)),
-            page_height - (2 * (margin + 8)),
-        )
-
-    # --------------------------------------------------
-    # TEXT COLOR
-    # --------------------------------------------------
-
-    text_color = "#1B2A4A"
-
-    if template and template.text_color:
-        text_color = template.text_color
-
-    try:
-        text_color = text_color.lstrip("#")
-
-        red = int(text_color[0:2], 16) / 255
-        green = int(text_color[2:4], 16) / 255
-        blue = int(text_color[4:6], 16) / 255
-
-    except (ValueError, IndexError):
-        red = 0.08
-        green = 0.20
-        blue = 0.38
-
-    # --------------------------------------------------
-    # LOGO
-    # --------------------------------------------------
-
-    if template and template.logo_image:
-        try:
-            logo = ImageReader(
-                template.logo_image.path
-            )
-
-            pdf.drawImage(
-                logo,
-                page_width / 2 - 35,
-                page_height - 95,
-                width=70,
-                height=50,
-                preserveAspectRatio=True,
-                mask="auto",
-                anchor="c",
-            )
-
-        except Exception:
-            pass
-
-    # --------------------------------------------------
-    # CERTIFICATE HEADING
-    # --------------------------------------------------
-
-    certificate_heading = "CERTIFICATE OF ACHIEVEMENT"
-
-    if template and template.certificate_heading:
-        certificate_heading = template.certificate_heading
-
-    pdf.setFillColorRGB(red, green, blue)
-    pdf.setFont("Helvetica-Bold", 28)
-
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 115,
-        certificate_heading,
+    # Keep the QR and its caption safely inside the certificate border.
+    # The organizer's slider still controls the position within this safe area.
+    qr_x = max(
+        margin + 8,
+        min(page_width - qr_size - margin - 8, qr_x_center - qr_size / 2),
     )
+    minimum_qr_y = margin + 42
+    maximum_qr_y = page_height - qr_size - margin - 12
+    qr_y = max(minimum_qr_y, min(maximum_qr_y, requested_qr_y))
 
-    # --------------------------------------------------
-    # INTRODUCTORY TEXT
-    # --------------------------------------------------
-
-    pdf.setFillColorRGB(0.25, 0.25, 0.25)
-    pdf.setFont("Helvetica", 14)
-
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 150,
-        "This certificate is proudly presented to",
-    )
-
-    # --------------------------------------------------
-    # PARTICIPANT NAME
-    # --------------------------------------------------
-
-    pdf.setFillColorRGB(red, green, blue)
-    pdf.setFont("Helvetica-Bold", 26)
-
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 195,
-        certificate.participant_name,
-    )
-
-    # --------------------------------------------------
-    # EVENT DESCRIPTION
-    # --------------------------------------------------
-
-    pdf.setFillColorRGB(0.25, 0.25, 0.25)
-    pdf.setFont("Helvetica", 13)
-
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 230,
-        "For successfully participating in",
-    )
-
-    # --------------------------------------------------
-    # EVENT NAME
-    # --------------------------------------------------
-
-    pdf.setFillColorRGB(red, green, blue)
-    pdf.setFont("Helvetica-Bold", 18)
-
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 260,
-        certificate.event.event_name,
-    )
-
-    # --------------------------------------------------
-    # EVENT DETAILS
-    # --------------------------------------------------
-
-    pdf.setFillColorRGB(0.25, 0.25, 0.25)
-    pdf.setFont("Helvetica", 12)
-
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 285,
-        f"Event Date: {certificate.event.event_date}",
-    )
-
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 305,
-        f"Venue: {certificate.event.venue}",
-    )
-
-    # --------------------------------------------------
-    # QR CODE AND VERIFICATION DETAILS
-    # --------------------------------------------------
-
-    qr_size = 62
-    qr_position = "BOTTOM_RIGHT"
-
-    if template and template.qr_position:
-        qr_position = template.qr_position
-
-    qr_y = margin + 50
-
-    if qr_position == "BOTTOM_LEFT":
-        qr_x = margin + 30
+    # Place the verification text beside the QR and vertically center the
+    # three lines against it. This gives the ID/hash more breathing room and
+    # keeps the text block away from the bottom caption and certificate border.
+    if qr_x < page_width / 2:
         details_x = qr_x + qr_size + 18
-
         pdf.setFont("Helvetica-Bold", 8)
-        pdf.setFillColorRGB(red, green, blue)
+        pdf.setFillColorRGB(*text_rgb)
         pdf.drawString(
             details_x,
-            qr_y + 38,
+            qr_y + qr_size * 0.76,
             "CERTIFICATE VERIFICATION DETAILS",
         )
-
         pdf.setFont("Helvetica", 7)
-        pdf.setFillColorRGB(0.25, 0.25, 0.25)
+        pdf.setFillColorRGB(*dark_rgb)
         pdf.drawString(
             details_x,
-            qr_y + 22,
+            qr_y + qr_size * 0.50,
             f"Certificate ID: {certificate.certificate_id}",
         )
         pdf.drawString(
             details_x,
-            qr_y + 8,
+            qr_y + qr_size * 0.24,
             f"Verification Hash: {certificate.verification_hash}",
         )
-
     else:
-        qr_x = page_width - margin - qr_size - 30
         details_x = qr_x - 18
-
         pdf.setFont("Helvetica-Bold", 8)
-        pdf.setFillColorRGB(red, green, blue)
+        pdf.setFillColorRGB(*text_rgb)
         pdf.drawRightString(
             details_x,
-            qr_y + 38,
+            qr_y + qr_size * 0.76,
             "CERTIFICATE VERIFICATION DETAILS",
         )
-
         pdf.setFont("Helvetica", 7)
-        pdf.setFillColorRGB(0.25, 0.25, 0.25)
+        pdf.setFillColorRGB(*dark_rgb)
         pdf.drawRightString(
             details_x,
-            qr_y + 22,
+            qr_y + qr_size * 0.50,
             f"Certificate ID: {certificate.certificate_id}",
         )
         pdf.drawRightString(
             details_x,
-            qr_y + 8,
+            qr_y + qr_size * 0.24,
             f"Verification Hash: {certificate.verification_hash}",
         )
 
-    # Draw QR code.
     pdf.drawImage(
         ImageReader(qr_buffer),
         qr_x,
@@ -1292,35 +1157,47 @@ def download_certificate(request, certificate_id):
         preserveAspectRatio=True,
         mask="auto",
     )
-
     pdf.setFont("Helvetica-Bold", 7)
-    pdf.setFillColorRGB(red, green, blue)
+    pdf.setFillColorRGB(*text_rgb)
     pdf.drawCentredString(
         qr_x + qr_size / 2,
-        qr_y - 12,
+        qr_y - 14,
         "SCAN TO VERIFY",
     )
-
-    # --------------------------------------------------
-    # FINISH PDF
-    # --------------------------------------------------
-
     pdf.showPage()
     pdf.save()
-
     pdf_buffer.seek(0)
+    return pdf_buffer.getvalue()
 
-    response = HttpResponse(
-        pdf_buffer.getvalue(),
-        content_type="application/pdf",
+
+@login_required
+def download_certificate(request, certificate_id):
+    """Download a valid certificate PDF using the organizer's default design."""
+    if request.user.profile.role != "EVENT_ORGANIZER":
+        return redirect("dashboard")
+    if request.user.profile.approval_status != "APPROVED":
+        messages.error(request, "Your Event Organizer account is not approved yet.")
+        return redirect("dashboard")
+
+    certificate = get_object_or_404(
+        DigitalCertificate,
+        certificate_id=certificate_id,
+        event__organizer=request.user,
     )
+    if not certificate.is_valid or not certificate.verify_integrity():
+        messages.error(request, "This certificate is invalid or its integrity check failed.")
+        return redirect("issue_certificate")
 
+    template = CertificateTemplate.objects.filter(
+        organizer=request.user, is_default=True
+    ).first()
+    pdf_data = _draw_certificate_pdf(certificate, template)
+    response = HttpResponse(pdf_data, content_type="application/pdf")
     response["Content-Disposition"] = (
-        f'attachment; filename="SatyaChain_Certificate_'
-        f'{certificate.certificate_id}.pdf"'
+        f'attachment; filename="SatyaChain_Certificate_{certificate.certificate_id}.pdf"'
     )
-
     return response
+
 
 def verify_certificate(request, certificate_id):
     """
@@ -1349,118 +1226,235 @@ def verify_certificate(request, certificate_id):
 
 
 @login_required
+@transaction.atomic
 def certificate_design_studio(request):
-    """
-    Certificate Design Studio for approved Event Organizers.
-    Allows organizers to upload and save reusable certificate templates.
-    """
-
+    """Create, edit, and manage reusable certificate templates."""
     if request.user.profile.role != "EVENT_ORGANIZER":
         return redirect("dashboard")
-
     if request.user.profile.approval_status != "APPROVED":
-        messages.error(
-            request,
-            "Your Event Organizer account is not approved yet."
-        )
+        messages.error(request, "Your Event Organizer account is not approved yet.")
         return redirect("dashboard")
 
-    if request.method == "POST":
+    default_layout = {
+        "heading": {"x": 50, "y": 76, "font_size": 28, "width": 90},
+        "participant": {"x": 50, "y": 48, "font_size": 30, "width": 80},
+        "description": {"x": 50, "y": 39, "font_size": 14, "width": 80},
+        "event_name": {"x": 50, "y": 32, "font_size": 20, "width": 80},
+        "event_date": {"x": 50, "y": 26, "font_size": 12, "width": 70},
+        "venue": {"x": 50, "y": 22, "font_size": 12, "width": 70},
+        "signature": {"x": 82, "y": 12, "width": 15},
+        "qr": {"x": 92, "y": 5, "size": 62},
+    }
+    layout_limits = {
+        "heading": {"x": (0, 100), "y": (0, 100), "font_size": (10, 48), "width": (10, 100)},
+        "participant": {"x": (0, 100), "y": (0, 100), "font_size": (6, 72), "width": (10, 100)},
+        "description": {"x": (0, 100), "y": (0, 100), "font_size": (6, 48), "width": (10, 100)},
+        "event_name": {"x": (0, 100), "y": (0, 100), "font_size": (6, 60), "width": (10, 100)},
+        "event_date": {"x": (0, 100), "y": (0, 100), "font_size": (6, 36), "width": (10, 100)},
+        "venue": {"x": (0, 100), "y": (0, 100), "font_size": (6, 36), "width": (10, 100)},
+        "signature": {"x": (0, 100), "y": (0, 100), "width": (5, 40)},
+        "qr": {"x": (0, 100), "y": (0, 100), "size": (30, 120)},
+    }
+
+    def safe_layout_number(section, key, default, minimum, maximum):
+        try:
+            value = float(section.get(key, default))
+        except (TypeError, ValueError):
+            return default
+        if not minimum <= value <= maximum:
+            return default
+        return int(value) if value.is_integer() else value
+
+    # A separate small POST action makes an existing template the default
+    # without creating a duplicate or requiring image re-uploads.
+    if request.method == "POST" and request.POST.get("action") == "set_default":
+        template_id = request.POST.get("template_id", "").strip()
+        template = get_object_or_404(
+            CertificateTemplate, pk=template_id, organizer=request.user
+        )
+        CertificateTemplate.objects.filter(
+            organizer=request.user, is_default=True
+        ).exclude(pk=template.pk).update(is_default=False)
+        if not template.is_default:
+            template.is_default = True
+            template.save(update_fields=["is_default"])
+        messages.success(request, f"'{template.template_name}' is now your default certificate template.")
+        return redirect("certificate_design_studio")
+
+    editing_template = None
+    edit_id = request.POST.get("template_id") if request.method == "POST" else request.GET.get("edit")
+    if edit_id and (request.method != "POST" or request.POST.get("action") != "set_default"):
+        editing_template = get_object_or_404(
+            CertificateTemplate, pk=edit_id, organizer=request.user
+        )
+
+    if request.method == "POST" and request.POST.get("action") != "set_default":
         template_name = request.POST.get("template_name", "").strip()
-        certificate_heading = request.POST.get(
-            "certificate_heading", "CERTIFICATE OF ACHIEVEMENT"
-        ).strip()
+        certificate_heading = request.POST.get("certificate_heading", "CERTIFICATE OF ACHIEVEMENT").strip()
         design_style = request.POST.get("design_style", "MODERN")
         text_color = request.POST.get("text_color", "#1B2A4A").strip()
         qr_position = request.POST.get("qr_position", "BOTTOM_RIGHT")
-        background_image = request.FILES.get("background_image")
-        logo_image = request.FILES.get("logo_image")
+        signature_mode = request.POST.get("signature_mode", "NONE")
+        background_upload = request.FILES.get("background_image")
+        logo_upload = request.FILES.get("logo_image")
+        signature_upload = request.FILES.get("signature_image")
         is_default = request.POST.get("is_default") == "on"
 
-        # Validate required fields and supported choices.
-        valid_design_styles = {
-            choice[0]
-            for choice in CertificateTemplate.DESIGN_STYLE_CHOICES
-        }
+        valid_design_styles = {choice[0] for choice in CertificateTemplate.DESIGN_STYLE_CHOICES}
+        valid_qr_positions = {choice[0] for choice in CertificateTemplate.QR_POSITION_CHOICES}
+        valid_signature_modes = {"IMAGE", "MANUAL", "NONE"}
+        raw_layout = request.POST.get("layout_config", "").strip()
+        try:
+            submitted_layout = json.loads(raw_layout) if raw_layout else {}
+        except (json.JSONDecodeError, TypeError):
+            submitted_layout = None
 
-        valid_qr_positions = {
-            choice[0]
-            for choice in CertificateTemplate.QR_POSITION_CHOICES
-        }
+        # Editing keeps existing files unless the organizer explicitly removes
+        # them. A replacement upload takes priority over a removal checkbox.
+        remove_logo = bool(
+            editing_template
+            and request.POST.get("remove_logo") == "on"
+            and not logo_upload
+        )
+        remove_signature = bool(
+            editing_template
+            and request.POST.get("remove_signature") == "on"
+            and not signature_upload
+        )
 
+        background_to_save = background_upload or (
+            editing_template.background_image if editing_template else None
+        )
+        signature_to_save = signature_upload or (
+            None
+            if remove_signature
+            else (editing_template.signature_image if editing_template else None)
+        )
+
+        errors = []
         if not template_name or not certificate_heading:
-            messages.error(
-                request,
-                "Please enter the template name and certificate heading."
-            )
+            errors.append("Please enter the template name and certificate heading.")
+        if not background_to_save:
+            errors.append("Please upload a certificate background image.")
+        if design_style not in valid_design_styles:
+            errors.append("Please select a valid certificate design style.")
+        if qr_position not in valid_qr_positions:
+            errors.append("Please select a valid QR code position.")
+        if signature_mode not in valid_signature_modes:
+            errors.append("Please select a valid signature mode.")
+        if (len(text_color) != 7 or not text_color.startswith("#") or
+                any(char not in "0123456789abcdefABCDEF" for char in text_color[1:])):
+            errors.append("Please select a valid hexadecimal text color.")
+        if not isinstance(submitted_layout, dict):
+            errors.append("The certificate layout settings are invalid. Please refresh the page and try again.")
+        if signature_mode == "IMAGE" and not signature_to_save:
+            errors.append("Please upload a signature image or choose another signature mode.")
+        for uploaded, label in ((background_upload, "Background"), (logo_upload, "Logo"), (signature_upload, "Signature")):
+            if uploaded and (not uploaded.content_type or not uploaded.content_type.startswith("image/")):
+                errors.append(f"{label} file must be an image.")
+            if uploaded and uploaded.size > 5 * 1024 * 1024:
+                errors.append(f"{label} image must be smaller than 5 MB.")
 
-        elif not background_image:
-            messages.error(
-                request,
-                "Please upload a certificate background image."
-            )
-
-        elif design_style not in valid_design_styles:
-            messages.error(
-                request,
-                "Please select a valid certificate design style."
-            )
-
-        elif qr_position not in valid_qr_positions:
-            messages.error(
-                request,
-                "Please select a valid QR code position."
-            )
-
-        elif (
-            len(text_color) != 7
-            or not text_color.startswith("#")
-            or any(
-                char not in "0123456789abcdefABCDEF"
-                for char in text_color[1:]
-            )
-        ):
-            messages.error(
-                request,
-                "Please select a valid hexadecimal text color."
-            )
-
+        if errors:
+            for error in errors:
+                messages.error(request, error)
         else:
-            # Ensure an organizer can have only one default template at a time.
+            layout_config = {}
+            for section_name, section_defaults in default_layout.items():
+                submitted_section = submitted_layout.get(section_name, {})
+                if not isinstance(submitted_section, dict):
+                    submitted_section = {}
+                clean_section = {}
+                for key, default_value in section_defaults.items():
+                    minimum, maximum = layout_limits[section_name][key]
+                    clean_section[key] = safe_layout_number(
+                        submitted_section, key, default_value, minimum, maximum
+                    )
+                layout_config[section_name] = clean_section
+
             if is_default:
                 CertificateTemplate.objects.filter(
+                    organizer=request.user, is_default=True
+                ).exclude(pk=editing_template.pk if editing_template else None).update(is_default=False)
+
+            if editing_template:
+                template = editing_template
+                template.template_name = template_name
+                template.certificate_heading = certificate_heading
+                template.design_style = design_style
+                template.text_color = text_color
+                template.qr_position = qr_position
+                template.signature_mode = signature_mode
+                template.layout_config = layout_config
+                template.is_default = is_default
+                if background_upload:
+                    template.background_image = background_upload
+
+                # Keep uploaded replacements; otherwise clear fields selected
+                # for removal. Delete the old stored files only after the DB
+                # transaction commits so a rollback cannot leave broken refs.
+                old_logo_name = None
+                old_logo_storage = None
+                old_signature_name = None
+                old_signature_storage = None
+
+                if logo_upload:
+                    template.logo_image = logo_upload
+                elif remove_logo and template.logo_image:
+                    old_logo_name = template.logo_image.name
+                    old_logo_storage = template.logo_image.storage
+                    template.logo_image = None
+
+                if signature_upload:
+                    template.signature_image = signature_upload
+                elif remove_signature and template.signature_image:
+                    old_signature_name = template.signature_image.name
+                    old_signature_storage = template.signature_image.storage
+                    template.signature_image = None
+
+                template.save()
+
+                if old_logo_name and old_logo_storage:
+                    transaction.on_commit(
+                        lambda storage=old_logo_storage, name=old_logo_name: storage.delete(name)
+                    )
+                if old_signature_name and old_signature_storage:
+                    transaction.on_commit(
+                        lambda storage=old_signature_storage, name=old_signature_name: storage.delete(name)
+                    )
+
+                action_word = "updated"
+            else:
+                template = CertificateTemplate.objects.create(
                     organizer=request.user,
-                    is_default=True
-                ).update(is_default=False)
+                    template_name=template_name,
+                    background_image=background_upload,
+                    logo_image=logo_upload,
+                    signature_image=signature_upload,
+                    signature_mode=signature_mode,
+                    layout_config=layout_config,
+                    design_style=design_style,
+                    certificate_heading=certificate_heading,
+                    text_color=text_color,
+                    qr_position=qr_position,
+                    is_default=is_default,
+                )
+                action_word = "saved"
 
-            CertificateTemplate.objects.create(
-                organizer=request.user,
-                template_name=template_name,
-                background_image=background_image,
-                logo_image=logo_image,
-                design_style=design_style,
-                certificate_heading=certificate_heading,
-                text_color=text_color,
-                qr_position=qr_position,
-                is_default=is_default,
-            )
-
-            messages.success(
-                request,
-                f"Certificate template '{template_name}' saved successfully!"
-            )
-
+            messages.success(request, f"Certificate template '{template.template_name}' {action_word} successfully!")
             return redirect("certificate_design_studio")
 
-    my_templates = CertificateTemplate.objects.filter(
-        organizer=request.user
-    ).order_by("-created_at")
-
+    my_templates = CertificateTemplate.objects.filter(organizer=request.user).order_by("-created_at")
     return render(
         request,
         "accounts/certificate_design_studio.html",
-        {"my_templates": my_templates}
+        {
+            "my_templates": my_templates,
+            "editing_template": editing_template,
+            "default_layout": default_layout,
+        },
     )
+
 
 @login_required
 def bulk_certificate_upload(request):
@@ -1706,252 +1700,8 @@ def bulk_certificate_upload(request):
     )
 
 def _build_bulk_certificate_pdf(certificate, template):
-    """
-    Create one certificate PDF in memory for bulk generation.
-    Uses the organizer's saved default certificate design.
-    """
-
-    base_url = settings.SATYACHAIN_BASE_URL.rstrip("/")
-    verification_path = reverse(
-        "verify_certificate",
-        args=[certificate.certificate_id]
-    )
-    verification_url = f"{base_url}{verification_path}"
-
-    qr = qrcode.QRCode(
-        version=1,
-        error_correction=qrcode.constants.ERROR_CORRECT_H,
-        box_size=8,
-        border=3,
-    )
-    qr.add_data(verification_url)
-    qr.make(fit=True)
-
-    qr_image = qr.make_image(
-        fill_color="black",
-        back_color="white"
-    )
-
-    qr_buffer = io.BytesIO()
-    qr_image.save(qr_buffer, format="PNG")
-    qr_buffer.seek(0)
-
-    pdf_buffer = io.BytesIO()
-    page_width, page_height = landscape(A4)
-
-    pdf = canvas.Canvas(
-        pdf_buffer,
-        pagesize=(page_width, page_height)
-    )
-
-    margin = 28
-
-    # Background or standard border.
-    if template and template.background_image:
-        try:
-            background = ImageReader(
-                template.background_image.path
-            )
-            pdf.drawImage(
-                background,
-                0,
-                0,
-                width=page_width,
-                height=page_height,
-                preserveAspectRatio=False,
-                mask="auto",
-            )
-        except Exception:
-            pdf.setLineWidth(3)
-            pdf.setStrokeColorRGB(0.08, 0.20, 0.38)
-            pdf.rect(
-                margin,
-                margin,
-                page_width - (2 * margin),
-                page_height - (2 * margin),
-            )
-    else:
-        pdf.setLineWidth(3)
-        pdf.setStrokeColorRGB(0.08, 0.20, 0.38)
-        pdf.rect(
-            margin,
-            margin,
-            page_width - (2 * margin),
-            page_height - (2 * margin),
-        )
-
-    # Text color.
-    text_color = (
-        template.text_color
-        if template and template.text_color
-        else "#1B2A4A"
-    )
-
-    try:
-        text_color = text_color.lstrip("#")
-        red = int(text_color[0:2], 16) / 255
-        green = int(text_color[2:4], 16) / 255
-        blue = int(text_color[4:6], 16) / 255
-    except (ValueError, IndexError):
-        red, green, blue = 0.08, 0.20, 0.38
-
-    # Optional logo.
-    if template and template.logo_image:
-        try:
-            logo = ImageReader(template.logo_image.path)
-            pdf.drawImage(
-                logo,
-                page_width / 2 - 35,
-                page_height - 95,
-                width=70,
-                height=50,
-                preserveAspectRatio=True,
-                mask="auto",
-                anchor="c",
-            )
-        except Exception:
-            pass
-
-    heading = (
-        template.certificate_heading
-        if template and template.certificate_heading
-        else "CERTIFICATE OF ACHIEVEMENT"
-    )
-
-    pdf.setFillColorRGB(red, green, blue)
-    pdf.setFont("Helvetica-Bold", 28)
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 115,
-        heading,
-    )
-
-    pdf.setFillColorRGB(0.25, 0.25, 0.25)
-    pdf.setFont("Helvetica", 14)
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 150,
-        "This certificate is proudly presented to",
-    )
-
-    pdf.setFillColorRGB(red, green, blue)
-    pdf.setFont("Helvetica-Bold", 26)
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 195,
-        certificate.participant_name[:80],
-    )
-
-    pdf.setFillColorRGB(0.25, 0.25, 0.25)
-    pdf.setFont("Helvetica", 13)
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 230,
-        "For successfully participating in",
-    )
-
-    pdf.setFillColorRGB(red, green, blue)
-    pdf.setFont("Helvetica-Bold", 18)
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 260,
-        certificate.event.event_name[:80],
-    )
-
-    pdf.setFillColorRGB(0.25, 0.25, 0.25)
-    pdf.setFont("Helvetica", 12)
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 285,
-        f"Event Date: {certificate.event.event_date}",
-    )
-    pdf.drawCentredString(
-        page_width / 2,
-        page_height - 305,
-        f"Venue: {certificate.event.venue[:100]}",
-    )
-
-    # QR code and verification details.
-    qr_size = 62
-    qr_position = (
-        template.qr_position
-        if template and template.qr_position
-        else "BOTTOM_RIGHT"
-    )
-    qr_y = margin + 50
-
-    if qr_position == "BOTTOM_LEFT":
-        qr_x = margin + 30
-        details_x = qr_x + qr_size + 18
-
-        pdf.setFont("Helvetica-Bold", 8)
-        pdf.setFillColorRGB(red, green, blue)
-        pdf.drawString(
-            details_x,
-            qr_y + 38,
-            "CERTIFICATE VERIFICATION DETAILS",
-        )
-
-        pdf.setFont("Helvetica", 7)
-        pdf.setFillColorRGB(0.25, 0.25, 0.25)
-        pdf.drawString(
-            details_x,
-            qr_y + 22,
-            f"Certificate ID: {certificate.certificate_id}",
-        )
-        pdf.drawString(
-            details_x,
-            qr_y + 8,
-            f"Verification Hash: {certificate.verification_hash}",
-        )
-    else:
-        qr_x = page_width - margin - qr_size - 30
-        details_x = qr_x - 18
-
-        pdf.setFont("Helvetica-Bold", 8)
-        pdf.setFillColorRGB(red, green, blue)
-        pdf.drawRightString(
-            details_x,
-            qr_y + 38,
-            "CERTIFICATE VERIFICATION DETAILS",
-        )
-
-        pdf.setFont("Helvetica", 7)
-        pdf.setFillColorRGB(0.25, 0.25, 0.25)
-        pdf.drawRightString(
-            details_x,
-            qr_y + 22,
-            f"Certificate ID: {certificate.certificate_id}",
-        )
-        pdf.drawRightString(
-            details_x,
-            qr_y + 8,
-            f"Verification Hash: {certificate.verification_hash}",
-        )
-
-    pdf.drawImage(
-        ImageReader(qr_buffer),
-        qr_x,
-        qr_y,
-        width=qr_size,
-        height=qr_size,
-        preserveAspectRatio=True,
-        mask="auto",
-    )
-
-    pdf.setFont("Helvetica-Bold", 7)
-    pdf.setFillColorRGB(red, green, blue)
-    pdf.drawCentredString(
-        qr_x + qr_size / 2,
-        qr_y - 12,
-        "SCAN TO VERIFY",
-    )
-
-    pdf.showPage()
-    pdf.save()
-    pdf_buffer.seek(0)
-
-    return pdf_buffer.getvalue()
+    """Build a bulk certificate with exactly the same design as an individual PDF."""
+    return _draw_certificate_pdf(certificate, template)
 
 
 @login_required
@@ -2155,10 +1905,11 @@ def bulk_certificate_generate(request):
                 "No certificates were generated. "
                 "Please review the report and correct the participant data."
             )
-            return redirect("bulk_certificate_upload")
+        else:
+            request.session.pop("bulk_upload_preview", None)
 
-        request.session.pop("bulk_upload_preview", None)
-
+        # Return the ZIP even when no certificates were generated.
+        # In that case, it contains the CSV report explaining skipped rows.
         zip_buffer.seek(0)
 
         response = HttpResponse(

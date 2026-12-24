@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -483,7 +482,7 @@
                             type="date"
                             id="event_date"
                             name="event_date"
-                            value="{{ event_date|default:'' }}"
+                            value="{{ event_date|date:'Y-m-d' }}"
                             required
                         >
 
@@ -539,4 +538,3 @@
 
 </body>
 </html>
-```

@@ -36,12 +36,14 @@ if not SECRET_KEY:
 DEBUG = True
 
 # Read allowed hosts from environment variables
+allowed_hosts_env = os.environ.get(
+    "SATYACHAIN_ALLOWED_HOSTS",
+    "localhost,127.0.0.1"
+)
+
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get(
-        "SATYACHAIN_ALLOWED_HOSTS",
-        "localhost,127.0.0.1"
-    ).split(",")
+    for host in allowed_hosts_env.split(",")
     if host.strip()
 ]
 
@@ -102,13 +104,10 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-
         "DIRS": [
             BASE_DIR / "config" / "templates"
         ],
-
         "APP_DIRS": True,
-
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
@@ -136,13 +135,9 @@ DATABASES = {
         "ENGINE": "django.db.backends.mysql",
         "NAME": "satyachain_db",
         "USER": "satya_app",
-
-        # Read database password from environment variable
         "PASSWORD": os.environ.get("SATYACHAIN_DB_PASSWORD"),
-
         "HOST": "localhost",
         "PORT": "3306",
-
         "OPTIONS": {
             "charset": "utf8mb4",
         },

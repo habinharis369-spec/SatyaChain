@@ -89,6 +89,12 @@ class CertificateTemplate(models.Model):
         ("BOTTOM_LEFT", "Bottom Left"),
     ]
 
+    SIGNATURE_MODE_CHOICES = [
+        ("IMAGE", "Uploaded Signature Image"),
+        ("MANUAL", "Manual Signature Line"),
+        ("NONE", "No Signature"),
+    ]
+
     organizer = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -107,6 +113,23 @@ class CertificateTemplate(models.Model):
         upload_to="certificate_templates/logos/",
         blank=True,
         null=True
+    )
+
+    signature_image = models.ImageField(
+        upload_to="certificate_templates/signatures/",
+        blank=True,
+        null=True
+    )
+
+    signature_mode = models.CharField(
+        max_length=10,
+        choices=SIGNATURE_MODE_CHOICES,
+        default="NONE"
+    )
+
+    layout_config = models.JSONField(
+        default=dict,
+        blank=True
     )
 
     design_style = models.CharField(

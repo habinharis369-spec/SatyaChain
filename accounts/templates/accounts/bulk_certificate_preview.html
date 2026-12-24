@@ -448,11 +448,17 @@
 
             {% else %}
 
-                <button type="button"
-                        class="generate-button"
-                        disabled>
-                    No Valid Participants to Generate
-                </button>
+                <form method="post"
+                      action="{% url 'bulk_certificate_generate' %}"
+                      onsubmit="return confirm('No valid participants were found. SatyaChain will generate a ZIP file containing the CSV report only. No certificates will be issued. Continue?');">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="generate-button">
+                        Download Generation Report (0 Certificates)
+                    </button>
+
+                </form>
 
             {% endif %}
 
