@@ -385,12 +385,47 @@ def event_organizer_dashboard(request):
         organizer=request.user
     ).order_by("-created_at")
 
+    # Restrict every dashboard statistic to certificates issued for
+    # events owned by the currently logged-in organizer.
+    organizer_certificates = DigitalCertificate.objects.filter(
+        event__organizer=request.user
+    )
+
+    total_certificates = organizer_certificates.count()
+
+    # Participants are represented by certificate recipients. Count unique
+    # email addresses so a participant with certificates for multiple events
+    # is counted only once.
+    total_participants = (
+        organizer_certificates
+        .values("participant_email")
+        .distinct()
+        .count()
+    )
+
+    # Count only certificates that are active and whose integrity hash passes.
+    # This is a certificate-status metric, not a count of QR scans.
+    valid_certificates = 0
+    for certificate in organizer_certificates.only(
+        "certificate_id",
+        "event_id",
+        "participant_name",
+        "participant_email",
+        "verification_hash",
+        "is_valid",
+    ).iterator():
+        if certificate.is_valid and certificate.verify_integrity():
+            valid_certificates += 1
+
     return render(
         request,
         "accounts/event_organizer_dashboard.html",
         {
             "my_events": my_events,
             "total_events": my_events.count(),
+            "total_participants": total_participants,
+            "total_certificates": total_certificates,
+            "valid_certificates": valid_certificates,
         }
     )
 

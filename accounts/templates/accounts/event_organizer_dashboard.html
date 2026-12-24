@@ -520,9 +520,9 @@
 
                 <h3>PARTICIPANTS</h3>
 
-                <div class="number">0</div>
+                <div class="number">{{ total_participants }}</div>
 
-                <small>Registered participants</small>
+                <small>Unique certificate recipients</small>
 
             </div>
 
@@ -531,20 +531,20 @@
 
                 <h3>CERTIFICATES</h3>
 
-                <div class="number">0</div>
+                <div class="number">{{ total_certificates }}</div>
 
-                <small>Certificates generated</small>
+                <small>Certificates issued for your events</small>
 
             </div>
 
             <!-- Verifications -->
             <div class="stat-card">
 
-                <h3>VERIFICATIONS</h3>
+                <h3>VALID CERTIFICATES</h3>
 
-                <div class="number">0</div>
+                <div class="number">{{ valid_certificates }}</div>
 
-                <small>Credential verification records</small>
+                <small>Active certificates with passed integrity checks</small>
 
             </div>
 
