@@ -31,9 +31,12 @@ if not SECRET_KEY:
         "DJANGO_SECRET_KEY environment variable is not set."
     )
 
-# Development mode only.
-# Set DEBUG=False before deploying publicly.
-DEBUG = True
+# Development mode locally; production mode on Railway.
+DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() in (
+    "true",
+    "1",
+    "yes",
+)
 
 # Read allowed hosts from environment variables
 allowed_hosts_env = os.environ.get(
@@ -133,11 +136,23 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql",
-        "NAME": "satyachain_db",
-        "USER": "satya_app",
+        "NAME": os.environ.get(
+            "SATYACHAIN_DB_NAME",
+            "satyachain_db"
+        ),
+        "USER": os.environ.get(
+            "SATYACHAIN_DB_USER",
+            "satya_app"
+        ),
         "PASSWORD": os.environ.get("SATYACHAIN_DB_PASSWORD"),
-        "HOST": "localhost",
-        "PORT": "3306",
+        "HOST": os.environ.get(
+            "SATYACHAIN_DB_HOST",
+            "localhost"
+        ),
+        "PORT": os.environ.get(
+            "SATYACHAIN_DB_PORT",
+            "3306"
+        ),
         "OPTIONS": {
             "charset": "utf8mb4",
         },
